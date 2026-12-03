@@ -129,8 +129,12 @@ jobs:
             echo "storePassword=$KEYSTORE_STORE_PASSWORD"
             echo "keyPassword=$KEYSTORE_KEY_PASSWORD"
           } > app/keystores/keystore.properties
-          # Optional: SteamGridDB artwork works only with an API key (a free one from steamgriddb.com).
-          echo "STEAMGRIDDB_API_KEY=$STEAMGRIDDB_API_KEY" > local.properties
+          # Optional: SteamGridDB artwork works only with an API key (a free one from steamgriddb.com). The secrets
+          # plugin turns every line into a BuildConfig field, and an empty value doesn't compile, so no key, no line.
+          : > local.properties
+          if [ -n "$STEAMGRIDDB_API_KEY" ]; then
+            echo "STEAMGRIDDB_API_KEY=$STEAMGRIDDB_API_KEY" >> local.properties
+          fi
 
       - name: Build
         if: github.event_name == 'pull_request' || steps.plan.outputs.release == 'true'
