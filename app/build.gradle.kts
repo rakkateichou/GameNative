@@ -77,6 +77,7 @@ android {
         versionName = "1.4.2-prerelease"
 
         buildConfigField("boolean", "GOLD", "false")
+        buildConfigField("boolean", "FORK_R", "false")
         fun secret(name: String) =
             project.findProperty(name) as String? ?: System.getenv(name) ?: ""
 
@@ -185,7 +186,11 @@ android {
             isShrinkResources = true
             signingConfig = signingConfigs.getByName("pluvia")
             // GameNative r: name, icon badge in src/release-signed/res; no official update prompts (UpdateChecker).
-            versionNameSuffix = "-r"
+            // CI builds pass -PrBuild=<run number>, giving versions like 1.4.2-prerelease-r.7 (the release tag too,
+            // so Obtainium can compare them); local builds are plain -r.
+            val rBuild = project.findProperty("rBuild") as String?
+            versionNameSuffix = if (rBuild.isNullOrBlank()) "-r" else "-r.$rBuild"
+            buildConfigField("boolean", "FORK_R", "true")
         }
         create("release-gold") {
             isMinifyEnabled = true

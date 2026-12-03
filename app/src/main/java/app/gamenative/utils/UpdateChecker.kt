@@ -30,7 +30,7 @@ object UpdateChecker {
     suspend fun checkForUpdate(context: Context): UpdateInfo? = withContext(Dispatchers.IO) {
         // GameNative r: official releases are signed with GameNative's key, so Android refuses them as updates of this
         // build. Updates come from the fork instead.
-        if (BuildConfig.VERSION_NAME.endsWith("-r")) return@withContext null
+        if (BuildConfig.FORK_R) return@withContext null
         try {
             val url = "${Constants.Misc.UPDATE_CHECK_URL}?versionCode=${BuildConfig.VERSION_CODE}&versionName=${BuildConfig.VERSION_NAME}"
             val request = Request.Builder()
