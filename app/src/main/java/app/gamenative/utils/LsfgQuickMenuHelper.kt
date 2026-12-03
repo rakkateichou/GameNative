@@ -1,5 +1,7 @@
 package app.gamenative.utils
 
+import app.gamenative.powercontrol.PowerManager
+import app.gamenative.powercontrol.metrics.lsfgFrameSampleStride
 import com.winlator.container.Container
 import java.util.Locale
 import java.util.concurrent.Executors
@@ -47,7 +49,14 @@ object LsfgQuickMenuHelper {
         applyExecutor.execute {
             container.putExtra(LsfgVkManager.EXTRA_BACKEND, backend)
             container.saveData()
-            applySettings(container, readSettings(container), isX11Display)
+            val settings = readSettings(container)
+            // Whether generated frames reach the frame ring depends on the backend (see lsfgFrameSampleStride).
+            PowerManager.frameSampleStride = lsfgFrameSampleStride(
+                generating = isAvailable(container),
+                multiplier = settings.multiplier,
+                generatedFramesInRing = !isX11Display || !LsfgVkManager.isNativeBackend(container),
+            )
+            applySettings(container, settings, isX11Display)
         }
     }
 
