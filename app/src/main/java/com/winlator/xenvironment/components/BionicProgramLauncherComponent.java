@@ -425,6 +425,12 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
         if (new File(dnsV4MappedPath).exists()) {
             ld_preload += ":" + dnsV4MappedPath;
         }
+        // Lets Wine see the container's language (LC_ALL), which bionic's setlocale() refuses, so it picks the
+        // matching Windows locale and ANSI code page (see gamenative_locale.c).
+        String localePath = context.getApplicationInfo().nativeLibraryDir + "/libgamenative_locale.so";
+        if (new File(localePath).exists()) {
+            ld_preload += ":" + localePath;
+        }
         if (replacePath != null) ld_preload += ":" + replacePath;
 
         envVars.put("LD_PRELOAD", ld_preload);
