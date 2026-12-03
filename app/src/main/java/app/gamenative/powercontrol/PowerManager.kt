@@ -553,8 +553,9 @@ object PowerManager {
     @Volatile
     var fpsCapApplier: ((Int) -> Boolean)? = null
 
-    /** Frame-ring timestamps per base frame (= LSFG multiplier while frame
-     *  generation runs, 1 otherwise) so frame stats stay in base units. */
+    /** Frame-ring timestamps per base frame (= LSFG multiplier while generated
+     *  frames tick the ring, 1 otherwise; see lsfgFrameSampleStride) so frame
+     *  stats stay in base units. */
     @Volatile
     var frameSampleStride: Int = 1
 

@@ -126,6 +126,7 @@ import app.gamenative.externaldisplay.SwapInputOverlayView
 import app.gamenative.powercontrol.ContainerAffinity
 import app.gamenative.powercontrol.PowerManager
 import app.gamenative.powercontrol.metrics.SessionPerfSampler
+import app.gamenative.powercontrol.metrics.lsfgFrameSampleStride
 import app.gamenative.service.AchievementWatcher
 import app.gamenative.service.SteamHostAchievementPoller
 import app.gamenative.service.SteamService
@@ -857,9 +858,12 @@ fun XServerScreen(
         }
 
         PowerManager.targetFps = limit
-        // keeps frame stats in base units while generated frames tick the ring
-        PowerManager.frameSampleStride =
-            if (isLsfgAvailable && lsfgMultiplier >= 2) lsfgMultiplier else 1
+        // keeps frame stats in base units while generated frames tick the ring (not with the native backend)
+        PowerManager.frameSampleStride = lsfgFrameSampleStride(
+            generating = isLsfgAvailable,
+            multiplier = lsfgMultiplier,
+            generatedFramesInRing = !isX11Display || !LsfgVkManager.isNativeBackend(container),
+        )
     }
 
     fun effectiveFpsLimit(): Int =

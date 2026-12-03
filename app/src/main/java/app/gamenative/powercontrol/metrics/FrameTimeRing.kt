@@ -125,6 +125,20 @@ private fun percentileMs(sortedDeltas: LongArray, size: Int, percentile: Double)
 }
 
 /**
+ * Frame-ring entries per game frame, for [app.gamenative.powercontrol.PowerManager.frameSampleStride]:
+ * the LSFG multiplier when frame generation runs and its generated frames tick the ring, 1 otherwise.
+ *
+ * The ring takes an entry per frame the X server is handed (FrameRating, from the Present path) or,
+ * in a gamescope session, per frame the presenter publishes. The legacy lsfg-vk layer generates inside
+ * the guest and presents its generated frames to the X server, and the gamescope presenter publishes
+ * them, so both put [multiplier] entries per game frame in the ring. The native backend generates in
+ * the host renderer, after the X server, so its ring holds the game's frames only
+ * ([generatedFramesInRing] false): dividing by the multiplier there reports half the game's rate at x2.
+ */
+fun lsfgFrameSampleStride(generating: Boolean, multiplier: Int, generatedFramesInRing: Boolean): Int =
+    if (generating && multiplier >= 2 && generatedFramesInRing) multiplier else 1
+
+/**
  * Whether repeated frames are counted: only in gamescope sessions, where the ring takes one entry
  * per frame gamescope publishes on its vblank grid, and not with frame generation on
  * ([sampleStride] > 1), where generated frames tick the ring. X11 sessions feed the ring from
