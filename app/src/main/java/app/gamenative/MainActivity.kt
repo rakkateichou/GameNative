@@ -621,6 +621,22 @@ class MainActivity : ComponentActivity() {
             return
         }
         PowerManager.pause()
+        // The game is suspended in onStop, once it is no longer visible, not here. On dual-screen devices an app on
+        // the other screen can start a translucent activity on this display for a moment to move input focus
+        // (Megingiard does), which pauses this activity while the game stays on screen; with the default "manual"
+        // suspend policy that froze the game behind the Resume button every time.
+        if (PrefManager.usageAnalyticsEnabled) {
+            PostHog.capture(event = "app_backgrounded")
+        }
+        super.onPause()
+    }
+
+    /** Suspends the running game now that the activity is no longer visible, as the suspend policy says. */
+    private fun suspendGameInBackground() {
+        if (PluviaApp.isImmersiveActivityResumed) {
+            Timber.d("Launcher stopped behind the immersive activity; game stays in the foreground")
+            return
+        }
         PluviaApp.isActivityInForeground = false
         if (hasReadyGameLifecycleState("pause")) {
             when {
@@ -645,10 +661,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        if (PrefManager.usageAnalyticsEnabled) {
-            PostHog.capture(event = "app_backgrounded")
-        }
-        super.onPause()
     }
 
     // Add cleanup when app is backgrounded
@@ -664,6 +676,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        suspendGameInBackground()
         orientationSensorListener?.disable()
         orientationSensorListener = null
         // enable auto-stop behavior if backgrounded
