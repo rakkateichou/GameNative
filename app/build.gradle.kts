@@ -184,6 +184,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             signingConfig = signingConfigs.getByName("pluvia")
+            // GameNative r: name, icon badge in src/release-signed/res; no official update prompts (UpdateChecker).
+            versionNameSuffix = "-r"
         }
         create("release-gold") {
             isMinifyEnabled = true

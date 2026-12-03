@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GameNative r badge: an orange disc with an "r", top right of the logo, inside the adaptive icon's 66 dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FF6D00"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.6"
+        android:pathData="M69,39m-9.5,0a9.5,9.5 0,1 1,19 0a9.5,9.5 0,1 1,-19 0" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M65.6,33.6h2.6v2.2c0.9,-1.6 2.4,-2.4 4.4,-2.4v2.8c-2.7,0 -4.4,1.4 -4.4,4.2v4.4h-2.6z" />
+</vector>

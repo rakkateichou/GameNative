@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GameNative r: the usual icon with the fork's badge (drawable/ic_r_badge). -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@mipmap/ic_launcher_alt_background"/>
+    <foreground android:drawable="@drawable/ic_launcher_alt_foreground_r"/>
+    <monochrome android:drawable="@drawable/ic_mono_alt"/>
+</adaptive-icon>

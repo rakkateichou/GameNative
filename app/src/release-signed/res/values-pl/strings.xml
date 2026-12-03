@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GameNative r: the fork's own name, for the release-signed build only. -->
+<resources>
+    <string name="app_name" translatable="false">GameNative r</string>
+</resources>
