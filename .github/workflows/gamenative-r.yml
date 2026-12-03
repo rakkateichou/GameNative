@@ -84,6 +84,11 @@ jobs:
           git log --format='%s (%h)' "upstream/$TAG..HEAD" > fork-commits.txt
           cat fork-commits.txt
 
+      # Quick native unit tests (host compiler, seconds), before the long build.
+      - name: Native tests
+        if: github.event_name == 'pull_request' || steps.plan.outputs.release == 'true'
+        run: sh app/src/main/cpp/lsfg/tests/run.sh
+
       - name: Check out leveldb + snappy submodules
         if: github.event_name == 'pull_request' || steps.plan.outputs.release == 'true'
         run: git submodule update --init --recursive iq80-leveldb/upstream snappy-java/upstream
