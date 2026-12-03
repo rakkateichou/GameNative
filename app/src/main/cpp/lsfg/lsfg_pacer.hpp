@@ -38,6 +38,8 @@ struct LsfgPacerStats {
 
 class LsfgPacer {
 public:
+    using Clock = std::chrono::steady_clock;
+
     void SetConfig(const LsfgPacerConfig& config_) {
         config = config_;
     }
@@ -50,13 +52,15 @@ public:
 
     [[nodiscard]] LsfgPlan Plan(size_t capacity, uint64_t source_frames);
 
+    // Plan() at a given time, for tests.
+    [[nodiscard]] LsfgPlan Plan(size_t capacity, uint64_t source_frames, Clock::time_point now);
+
     [[nodiscard]] LsfgPacerStats Stats() const;
 
     void Reset();
 
 private:
-    using Clock = std::chrono::steady_clock;
-
+    [[nodiscard]] bool OverRefreshRate(size_t generations) const;
     void TrackSourceRate(Clock::time_point now, uint64_t source_frames);
     void TrackLoopRate(float interval_seconds);
     [[nodiscard]] bool RatesSettled() const;

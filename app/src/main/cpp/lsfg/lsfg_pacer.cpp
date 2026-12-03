@@ -70,6 +70,16 @@ void LsfgPacer::TrackLoopRate(float interval_seconds) {
     if (loop_samples < MIN_RATE_SAMPLES) ++loop_samples;
 }
 
+// Whether the game's frames plus `generations` generated frames each would exceed the refresh rate (by more than
+// a hertz, as the telemetry's PANEL-BOUND does). Unknown until the source rate has settled.
+bool LsfgPacer::OverRefreshRate(size_t generations) const {
+    if (config.refresh_rate <= 0.0f || source_interval <= 0.0f || source_samples < MIN_RATE_SAMPLES) {
+        return false;
+    }
+    const float output_rate = static_cast<float>(generations + 1) / source_interval;
+    return output_rate > config.refresh_rate + 1.0f;
+}
+
 bool LsfgPacer::RatesSettled() const {
     return source_samples >= MIN_RATE_SAMPLES && loop_samples >= MIN_RATE_SAMPLES;
 }
@@ -85,13 +95,16 @@ size_t LsfgPacer::HeadroomLimit() const {
 }
 
 LsfgPlan LsfgPacer::Plan(size_t capacity, uint64_t source_frames) {
+    return Plan(capacity, source_frames, Clock::now());
+}
+
+LsfgPlan LsfgPacer::Plan(size_t capacity, uint64_t source_frames, Clock::time_point now) {
     const size_t ceiling = std::min(capacity, MaxGenerations());
     if (ceiling == 0) {
         Reset();
         return {};
     }
 
-    const Clock::time_point now = Clock::now();
     TrackSourceRate(now, source_frames);
     if (!last_frame) {
         last_frame = now;
@@ -114,9 +127,15 @@ LsfgPlan LsfgPacer::Plan(size_t capacity, uint64_t source_frames) {
     }
 
     if (target_rate == 0.0f) {
-        output_credit = 0.0f;
-        limit = ceiling;
-        return LsfgPlan{limit, true};
+        // Multiplier mode: generate the full multiplier, but never more frames than the panel shows. Past the
+        // refresh rate the extra frames only queue up (the renderer blocks in dequeueBuffer, which holds back the
+        // game's own frames too) and are then dropped, so pace to the refresh rate like an explicit target would.
+        if (!OverRefreshRate(ceiling)) {
+            output_credit = 0.0f;
+            limit = ceiling;
+            return LsfgPlan{limit, true};
+        }
+        target_rate = config.refresh_rate;
     }
 
     const size_t allowed = std::min(ceiling, HeadroomLimit());
