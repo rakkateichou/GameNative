@@ -34,6 +34,8 @@ import com.winlator.container.Container
 import com.winlator.core.DefaultVersion
 import `in`.dragonbra.javasteam.enums.EPersonaState
 import java.io.IOException
+import java.security.GeneralSecurityException
+import java.security.ProviderException
 import java.util.EnumSet
 import java.util.concurrent.Executors
 import kotlinx.coroutines.CoroutineScope
@@ -162,6 +164,31 @@ object PrefManager {
         scope.launch {
             dataStore.edit { pref -> pref.remove(key) }
         }
+    }
+
+    /**
+     * A value [Crypto] encrypted, or "" when there is none or it can no longer be read: the Keystore key it was
+     * encrypted with is gone (the app was reinstalled with its data kept, or the data was restored from a backup).
+     * Such a value is dropped, so the user is signed out instead of the app crashing on every start.
+     */
+    private fun getDecryptedPref(key: Preferences.Key<ByteArray>): String {
+        val encryptedBytes = getPref(key, ByteArray(0))
+        if (encryptedBytes.isEmpty()) return ""
+        return try {
+            String(Crypto.decrypt(encryptedBytes))
+        } catch (e: GeneralSecurityException) {
+            dropUnreadable(key, e)
+        } catch (e: ProviderException) {
+            dropUnreadable(key, e)
+        } catch (e: IllegalArgumentException) {
+            dropUnreadable(key, e)
+        }
+    }
+
+    private fun dropUnreadable(key: Preferences.Key<ByteArray>, e: Exception): String {
+        Timber.w(e, "Dropping ${key.name}: it can no longer be decrypted")
+        removePref(key)
+        return ""
     }
 
     /* Manifest Cache */
@@ -1029,15 +1056,7 @@ object PrefManager {
 
     private val ACCESS_TOKEN_ENC = byteArrayPreferencesKey("access_token_enc")
     var accessToken: String
-        get() {
-            val encryptedBytes = getPref(ACCESS_TOKEN_ENC, ByteArray(0))
-            return if (encryptedBytes.isEmpty()) {
-                ""
-            } else {
-                val bytes = Crypto.decrypt(encryptedBytes)
-                String(bytes)
-            }
-        }
+        get() = getDecryptedPref(ACCESS_TOKEN_ENC)
         set(value) {
             val bytes = Crypto.encrypt(value.toByteArray())
             setPref(ACCESS_TOKEN_ENC, bytes)
@@ -1045,15 +1064,7 @@ object PrefManager {
 
     private val REFRESH_TOKEN_ENC = byteArrayPreferencesKey("refresh_token_enc")
     var refreshToken: String
-        get() {
-            val encryptedBytes = getPref(REFRESH_TOKEN_ENC, ByteArray(0))
-            return if (encryptedBytes.isEmpty()) {
-                ""
-            } else {
-                val bytes = Crypto.decrypt(encryptedBytes)
-                String(bytes)
-            }
-        }
+        get() = getDecryptedPref(REFRESH_TOKEN_ENC)
         set(value) {
             val bytes = Crypto.encrypt(value.toByteArray())
             setPref(REFRESH_TOKEN_ENC, bytes)
@@ -1294,9 +1305,9 @@ object PrefManager {
     val discordRelayTokenPresent = mutableStateOf(false)
     var discordRelayToken: String
         get() {
-            val encryptedBytes = getPref(DISCORD_RELAY_TOKEN_ENC, ByteArray(0))
-            if (encryptedBytes.isNotEmpty()) {
-                return String(Crypto.decrypt(encryptedBytes))
+            val decrypted = getDecryptedPref(DISCORD_RELAY_TOKEN_ENC)
+            if (decrypted.isNotEmpty()) {
+                return decrypted
             }
             val legacy = getPref(DISCORD_RELAY_TOKEN, "")
             if (legacy.isNotEmpty()) {
@@ -1345,18 +1356,12 @@ object PrefManager {
 
     private val GAMENATIVE_ACCESS_TOKEN_ENC = byteArrayPreferencesKey("gamenative_access_token_enc")
     val gameNativeAccessToken: String
-        get() {
-            val encryptedBytes = getPref(GAMENATIVE_ACCESS_TOKEN_ENC, ByteArray(0))
-            return if (encryptedBytes.isEmpty()) "" else String(Crypto.decrypt(encryptedBytes))
-        }
+        get() = getDecryptedPref(GAMENATIVE_ACCESS_TOKEN_ENC)
 
     private val GAMENATIVE_REFRESH_TOKEN_ENC = byteArrayPreferencesKey("gamenative_refresh_token_enc")
     val gameNativeSignedIn = mutableStateOf(false)
     val gameNativeRefreshToken: String
-        get() {
-            val encryptedBytes = getPref(GAMENATIVE_REFRESH_TOKEN_ENC, ByteArray(0))
-            return if (encryptedBytes.isEmpty()) "" else String(Crypto.decrypt(encryptedBytes))
-        }
+        get() = getDecryptedPref(GAMENATIVE_REFRESH_TOKEN_ENC)
 
     suspend fun saveGameNativeTokens(accessToken: String, refreshToken: String) {
         val encryptedAccess = if (accessToken.isEmpty()) null else Crypto.encrypt(accessToken.toByteArray())
