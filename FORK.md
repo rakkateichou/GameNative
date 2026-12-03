@@ -28,6 +28,11 @@ version, e.g. `1.4.2-prerelease-r.3`. Obtainium on the device follows these rele
 - If the fork's commits no longer rebase cleanly, the run fails (GitHub emails about failed runs) and they need
   rebasing by hand: rebase `gamenative-r` onto the new upstream tag, fix the conflicts and push.
 - Pull requests to `gamenative-r` get a build check without a release.
+- Native code: `libvulkan_renderer.so` (Vulkan renderer, LSFG) ships prebuilt from `jniLibs`; Gradle doesn't build
+  it. The fork never commits that binary. When the fork's commits change its sources (`cpp/CMakeLists.txt`,
+  `winlator/`, `lsfg/`, the adrenotools and lsfg-vk-android submodules), the workflow rebuilds it from source on top
+  of the upstream release, with the settings of `tools/build-adrenotools-libs.sh`. A local build needs the same:
+  that script (or just its `vulkan_renderer` target) before Gradle. Native unit tests: `app/src/main/cpp/lsfg/tests/run.sh`.
 
 Secrets: `KEYSTORE` (the keystore, base64), `KEYSTORE_KEY_ALIAS`, `KEYSTORE_KEY_PASSWORD`, `KEYSTORE_STORE_PASSWORD`,
 and optionally `STEAMGRIDDB_API_KEY` (free from steamgriddb.com) for SteamGridDB artwork. The keystore itself is

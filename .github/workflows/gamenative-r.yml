@@ -89,6 +89,37 @@ jobs:
         if: github.event_name == 'pull_request' || steps.plan.outputs.release == 'true'
         run: sh app/src/main/cpp/lsfg/tests/run.sh
 
+      # libvulkan_renderer.so (the Vulkan renderer and LSFG) ships prebuilt from jniLibs: Gradle doesn't build it,
+      # upstream rebuilds it with tools/build-adrenotools-libs.sh and commits the binary. When the fork's commits
+      # change its sources, build it here instead (same settings as that script), so the change actually ships and
+      # the fork never commits a binary that would conflict with upstream's on every rebase.
+      - name: Rebuild libvulkan_renderer.so when the fork changes its sources
+        if: github.event_name == 'pull_request' || steps.plan.outputs.release == 'true'
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || format('upstream/{0}', steps.plan.outputs.tag) }}
+        run: |
+          set -euo pipefail
+          cpp=app/src/main/cpp
+          sources=("$cpp/CMakeLists.txt" "$cpp/winlator" "$cpp/lsfg" "$cpp/lsfg-vk-android" "$cpp/extras/adrenotools"
+                   "$cpp/extras/adrenotools-patched.cmake" "$cpp/extras/adrenotools-patches")
+          if git diff --quiet "$BASE" HEAD -- "${sources[@]}"; then
+            echo "No changes to its sources since $BASE; keeping the committed libvulkan_renderer.so."
+            exit 0
+          fi
+          git diff --stat "$BASE" HEAD -- "${sources[@]}"
+          sudo apt-get install -y -qq ninja-build glslang-tools > /dev/null
+          git submodule update --init --recursive "$cpp/lsfg-vk-android" "$cpp/extras/adrenotools"
+          NDK="$ANDROID_HOME/ndk/27.3.13750724"   # ndkVersion in app/build.gradle.kts
+          [ -d "$NDK" ] || yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.3.13750724" > /dev/null
+          cmake -S "$cpp" -B "$RUNNER_TEMP/vulkan_renderer" -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-26 -DANDROID_STL=c++_static -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON \
+            -DCMAKE_BUILD_TYPE=Release > /dev/null
+          ninja -C "$RUNNER_TEMP/vulkan_renderer" vulkan_renderer
+          for flavor in modern legacy; do
+            cp "$RUNNER_TEMP/vulkan_renderer/libvulkan_renderer.so" "app/src/$flavor/jniLibs/arm64-v8a/libvulkan_renderer.so"
+          done
+
       - name: Check out leveldb + snappy submodules
         if: github.event_name == 'pull_request' || steps.plan.outputs.release == 'true'
         run: git submodule update --init --recursive iq80-leveldb/upstream snappy-java/upstream
