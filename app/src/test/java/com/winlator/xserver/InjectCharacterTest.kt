@@ -14,7 +14,8 @@ import org.robolectric.annotation.Config
 @Config(application = Application::class, sdk = [35], shadows = [InputDeviceManagerButtonReleaseTest.HeadlessDrawable::class])
 class InjectCharacterTest {
     private val x = XKeyEvents()
-    private val keymapKeycodes = XKeycode.values().map { it.id.toInt() and 0xff }.toSet()
+    private val keymapKeycodes =
+        XKeycode.values().map { it.id.toInt() and 0xff }.toSet() + (Keyboard.MODE_SWITCH_KEYCODE.toInt() and 0xff)
     private val spareKeycodeCount = (Keyboard.MIN_KEYCODE..Keyboard.MAX_KEYCODE).count { it !in keymapKeycodes }
 
     /** Types a character and returns the keycode it went out on, checking it was remapped to the keysym and pressed. */

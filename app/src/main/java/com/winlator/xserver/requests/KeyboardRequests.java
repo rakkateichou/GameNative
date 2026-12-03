@@ -14,29 +14,38 @@ import com.winlator.xserver.errors.XRequestError;
 import java.io.IOException;
 
 public abstract class KeyboardRequests {
-    /** Replies with KEYSYMS_PER_KEYCODE keysyms for each of the count keycodes from firstKeycode, as the protocol has it. */
+    /**
+     * Replies with the keymap's keysyms per keycode (Keyboard.getKeysymsPerKeycode) for each of the count keycodes from
+     * firstKeycode, as the protocol has it.
+     */
     public static void getKeyboardMapping(XClient client, XInputStream inputStream, XOutputStream outputStream) throws IOException, XRequestError {
         int firstKeycode = inputStream.readUnsignedByte();
         int count = inputStream.readUnsignedByte();
         inputStream.skip(2);
         if (firstKeycode < Keyboard.MIN_KEYCODE || firstKeycode + count - 1 > Keyboard.MAX_KEYCODE) throw new BadValue(firstKeycode);
 
-        int[] keysyms = client.xServer.keyboard.keysyms;
-        int first = (firstKeycode - Keyboard.MIN_KEYCODE) * KEYSYMS_PER_KEYCODE;
-        int length = count * KEYSYMS_PER_KEYCODE;
+        Keyboard keyboard = client.xServer.keyboard;
+        byte keysymsPerKeycode = keyboard.getKeysymsPerKeycode();
         try (XStreamLock lock = outputStream.lock()) {
             outputStream.writeByte(RESPONSE_CODE_SUCCESS);
-            outputStream.writeByte(KEYSYMS_PER_KEYCODE);
+            outputStream.writeByte(keysymsPerKeycode);
             outputStream.writeShort(client.getSequenceNumber());
-            outputStream.writeInt(length);
+            outputStream.writeInt(count * keysymsPerKeycode);
             outputStream.writePad(24);
 
-            for (int i = first; i < first + length; i++) {
-                outputStream.writeInt(keysyms[i]);
+            for (int keycode = firstKeycode; keycode < firstKeycode + count; keycode++) {
+                int first = (keycode - Keyboard.MIN_KEYCODE) * KEYSYMS_PER_KEYCODE;
+                for (int i = first; i < first + keysymsPerKeycode; i++) {
+                    outputStream.writeInt(keyboard.keysyms[i]);
+                }
             }
         }
     }
 
+    /**
+     * Replies with one keycode per modifier: none, but Mode_switch's (Keyboard.MODE_SWITCH_KEYCODE) on Mod5, which lets
+     * clients type the second group of keysyms a hardware keyboard's layout puts on the keymap.
+     */
     public static void getModifierMapping(XClient client, XInputStream inputStream, XOutputStream outputStream) throws IOException, XRequestError {
         try (XStreamLock lock = outputStream.lock()) {
             outputStream.writeByte(RESPONSE_CODE_SUCCESS);
@@ -44,7 +53,9 @@ public abstract class KeyboardRequests {
             outputStream.writeShort(client.getSequenceNumber());
             outputStream.writeInt(2);
             outputStream.writePad(24);
-            outputStream.writePad(8);
+            // Shift, Lock, Control, Mod1 to Mod4, Mod5
+            outputStream.writePad(7);
+            outputStream.writeByte(Keyboard.MODE_SWITCH_KEYCODE);
         }
     }
 }

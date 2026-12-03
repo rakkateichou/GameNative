@@ -8,6 +8,8 @@ import com.winlator.math.Mathf;
 import com.winlator.renderer.XServerRenderer;
 import com.winlator.winhandler.MouseEventFlags;
 import com.winlator.winhandler.WinHandler;
+import com.winlator.xserver.events.Event;
+import com.winlator.xserver.events.MappingNotify;
 import com.winlator.xserver.extensions.BigReqExtension;
 import com.winlator.xserver.extensions.DRI3Extension;
 import com.winlator.xserver.extensions.Extension;
@@ -18,6 +20,7 @@ import com.winlator.xserver.extensions.SyncExtension;
 import com.winlator.xserver.extensions.XInput2Extension;
 
 import java.nio.charset.Charset;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -45,6 +48,8 @@ public class XServer {
     private XServerRenderer renderer;
     private WinHandler winHandler;
     private final EnumMap<Lockable, ReentrantLock> locks = new EnumMap<>(Lockable.class);
+    /** Connected clients, added and removed with every lock held (XClient). */
+    private final ArrayList<XClient> clients = new ArrayList<>();
     private volatile boolean relativeMouseMovement = false;
     private volatile ScreenInfo effectiveScreenInfo;
     private final boolean mouseDragCompatibilityEnabled;
@@ -349,6 +354,7 @@ public class XServer {
         injectKeyPress(xKeycode, 0);
     }
 
+    /** Presses a key that types the keymap's own characters, the US layout's, whatever layout a hardware keyboard has. */
     public void injectKeyPress(XKeycode xKeycode, int keysym) {
         InputEventSink sink = inputEventSink;
         if (sink != null) {
@@ -358,6 +364,7 @@ public class XServer {
             return;
         }
         try (XLock lock = lock(Lockable.WINDOW_MANAGER, Lockable.INPUT_DEVICE)) {
+            keyboard.setLayoutActive(false);
             keyboard.setKeyPress(xKeycode.getId(), keysym);
         }
     }
@@ -371,7 +378,48 @@ public class XServer {
             return;
         }
         try (XLock lock = lock(Lockable.WINDOW_MANAGER, Lockable.INPUT_DEVICE)) {
+            keyboard.setLayoutActive(false);
             keyboard.setKeyRelease(xKeycode.getId());
+        }
+    }
+
+    /**
+     * Presses or releases a hardware keyboard's key so that it types the characters of the keyboard's layout
+     * (Keyboard.layoutKeysyms, null for a US one). The key keeps its keycode, whose first group of keysyms stays the US
+     * one: Wine works out virtual-key codes and scancodes from it, and those stay where they are on a US keyboard, as game
+     * controls expect. The layout goes on the keymap's second group, which clients type with while Mod5 is set: it is in
+     * the state of this key's events and of the events that follow, so a held key repeats in the layout, until a key
+     * comes from elsewhere (injectKeyPress). Clients are sent MappingNotify when the keymap changes. In Gamescope mode the
+     * key goes out as it is: its seat takes evdev key codes and has a keymap of its own.
+     */
+    public void injectKeyboardKey(XKeycode xKeycode, boolean pressed, int[] layoutKeysyms) {
+        if (inputEventSink != null) {
+            if (pressed) injectKeyPress(xKeycode);
+            else injectKeyRelease(xKeycode);
+            return;
+        }
+        try (XLock lock = lock(Lockable.WINDOW_MANAGER, Lockable.INPUT_DEVICE)) {
+            if (keyboard.setLayout(layoutKeysyms)) {
+                sendToAllClients(new MappingNotify(MappingNotify.Request.KEYBOARD, (byte)Keyboard.MIN_KEYCODE, Keyboard.KEYS_COUNT));
+            }
+            keyboard.setLayoutActive(true);
+            if (pressed) keyboard.setKeyPress(xKeycode.getId(), 0);
+            else keyboard.setKeyRelease(xKeycode.getId());
+        }
+    }
+
+    void addClient(XClient client) {
+        clients.add(client);
+    }
+
+    void removeClient(XClient client) {
+        clients.remove(client);
+    }
+
+    /** Sends an event every client gets, as MappingNotify is, to the clients past connection setup. */
+    private void sendToAllClients(Event event) {
+        for (XClient client : clients) {
+            if (client.isAuthenticated()) client.sendEvent(event);
         }
     }
 
@@ -398,6 +446,7 @@ public class XServer {
         if (inputEventSink != null) return false;
         try (XLock lock = lock(Lockable.WINDOW_MANAGER, Lockable.INPUT_DEVICE)) {
             byte keycode = keyboard.lendKeycode(keysym);
+            keyboard.setLayoutActive(false);
             keyboard.setKeyPress(keycode, keysym);
             keyboard.setKeyRelease(keycode);
         }

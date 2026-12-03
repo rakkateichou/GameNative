@@ -38,6 +38,7 @@ public class XClient implements XResourceManager.OnResourceLifecycleListener {
             xServer.pixmapManager.addOnResourceLifecycleListener(this);
             xServer.graphicsContextManager.addOnResourceLifecycleListener(this);
             xServer.cursorManager.addOnResourceLifecycleListener(this);
+            xServer.addClient(this);
         }
     }
 
@@ -107,6 +108,7 @@ public class XClient implements XResourceManager.OnResourceLifecycleListener {
             xServer.pixmapManager.removeOnResourceLifecycleListener(this);
             xServer.graphicsContextManager.removeOnResourceLifecycleListener(this);
             xServer.cursorManager.removeOnResourceLifecycleListener(this);
+            xServer.removeClient(this);
             if (xServer.isFreeExtensionResourcesOnClose()) {
                 PresentExtension present = xServer.getExtension(PresentExtension.MAJOR_OPCODE);
                 if (present != null) present.onClientDisconnected(this);

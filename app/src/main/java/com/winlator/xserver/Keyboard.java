@@ -2,6 +2,7 @@ package com.winlator.xserver;
 
 import android.util.Log;
 import android.view.InputDevice;
+import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 
 import androidx.collection.ArraySet;
@@ -9,21 +10,64 @@ import androidx.collection.ArraySet;
 // import com.winlator.inputcontrols.ExternalController;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 
 public class Keyboard {
-    public static final byte KEYSYMS_PER_KEYCODE = 2;
+    /**
+     * Keysyms the keymap holds per keycode: two groups of a character without and with Shift. The second group holds the
+     * layout of a hardware keyboard (setLayout) and is empty otherwise.
+     */
+    public static final byte KEYSYMS_PER_KEYCODE = 4;
     public static final short MAX_KEYCODE = 255;
     public static final short MIN_KEYCODE = 8;
     /** Keycodes the server reports to clients (MIN_KEYCODE..MAX_KEYCODE). */
     public static final short KEYS_COUNT = MAX_KEYCODE - MIN_KEYCODE + 1;
+    /**
+     * The keycode the modifier map puts on Mod5 (KeyboardRequests.getModifierMapping), as xkeyboard-config's evdev keymap
+     * does. While a layout is on the keymap it holds Mode_switch, and with Mod5 set in a key event's state Xlib takes the
+     * key's keysyms from the second group.
+     */
+    public static final byte MODE_SWITCH_KEYCODE = (byte)203;
+    public static final int MODE_SWITCH_KEYSYM = 0xff7e;
+    /** Mod5 in the key-and-button mask of events. */
+    public static final int MOD5_FLAG = 1 << 7;
     public final int[] keysyms = new int[KEYS_COUNT * KEYSYMS_PER_KEYCODE];
     private final Bitmask modifiersMask = new Bitmask();
-    private final XKeycode[] keycodeMap = createKeycodeMap();
     private final ArraySet<Byte> pressedKeys = new ArraySet<>();
     private final ArrayList<OnKeyboardListener> onKeyboardListeners = new ArrayList<>();
     /** Keycodes no key on the keymap uses, the least recently lent first: see lendKeycode. */
     private final ArrayList<Byte> spareKeycodes = createSpareKeycodes();
     private final XServer xServer;
+    /** The keysyms of the layout on the keymap's second group (layoutKeysyms), or null while the keymap has one group. */
+    private int[] layout;
+    /** The hardware keyboard layoutKeysymsOf last worked out the layout keysyms of, and those keysyms. */
+    private InputDevice layoutDevice;
+    private int[] layoutDeviceKeysyms;
+
+    private static final XKeycode[] KEYCODE_MAP = createKeycodeMap();
+
+    /** Keys that type characters, by the Android key codes of their US characters: setLayout puts a layout's on them. */
+    private static final int[] TYPING_KEY_CODES = {
+        KeyEvent.KEYCODE_GRAVE, KeyEvent.KEYCODE_1, KeyEvent.KEYCODE_2, KeyEvent.KEYCODE_3, KeyEvent.KEYCODE_4,
+        KeyEvent.KEYCODE_5, KeyEvent.KEYCODE_6, KeyEvent.KEYCODE_7, KeyEvent.KEYCODE_8, KeyEvent.KEYCODE_9,
+        KeyEvent.KEYCODE_0, KeyEvent.KEYCODE_MINUS, KeyEvent.KEYCODE_EQUALS,
+        KeyEvent.KEYCODE_Q, KeyEvent.KEYCODE_W, KeyEvent.KEYCODE_E, KeyEvent.KEYCODE_R, KeyEvent.KEYCODE_T,
+        KeyEvent.KEYCODE_Y, KeyEvent.KEYCODE_U, KeyEvent.KEYCODE_I, KeyEvent.KEYCODE_O, KeyEvent.KEYCODE_P,
+        KeyEvent.KEYCODE_LEFT_BRACKET, KeyEvent.KEYCODE_RIGHT_BRACKET, KeyEvent.KEYCODE_BACKSLASH,
+        KeyEvent.KEYCODE_A, KeyEvent.KEYCODE_S, KeyEvent.KEYCODE_D, KeyEvent.KEYCODE_F, KeyEvent.KEYCODE_G,
+        KeyEvent.KEYCODE_H, KeyEvent.KEYCODE_J, KeyEvent.KEYCODE_K, KeyEvent.KEYCODE_L, KeyEvent.KEYCODE_SEMICOLON,
+        KeyEvent.KEYCODE_APOSTROPHE,
+        KeyEvent.KEYCODE_Z, KeyEvent.KEYCODE_X, KeyEvent.KEYCODE_C, KeyEvent.KEYCODE_V, KeyEvent.KEYCODE_B,
+        KeyEvent.KEYCODE_N, KeyEvent.KEYCODE_M, KeyEvent.KEYCODE_COMMA, KeyEvent.KEYCODE_PERIOD, KeyEvent.KEYCODE_SLASH,
+    };
+
+    /** The US keymap's keysyms on the typing keys, as layoutKeysyms lists a layout's. */
+    private static final int[] US_LAYOUT_KEYSYMS = typingKeysyms(createKeyboard(null));
+
+    /** The characters a keyboard layout types, as KeyCharacterMap.get gives them for an Android key code and meta state. */
+    public interface Layout {
+        int get(int keyCode, int metaState);
+    }
 
     public interface OnKeyboardListener {
         void onKeyPress(byte keycode, int keysym);
@@ -41,16 +85,106 @@ public class Keyboard {
 
     public ArraySet<Byte> getPressedKeys() { return pressedKeys; }
 
-    /** Keycodes past 127 are negative as bytes. */
+    /** Sets a keycode's first group of keysyms. Keycodes past 127 are negative as bytes. */
     public void setKeysyms(byte keycode, int minKeysym, int majKeysym) {
         int index = (keycode & 0xff) - MIN_KEYCODE;
         keysyms[index*KEYSYMS_PER_KEYCODE+0] = minKeysym;
         keysyms[index*KEYSYMS_PER_KEYCODE+1] = majKeysym;
     }
 
+    /** Whether a keycode's first group has a keysym. */
     public boolean hasKeysym(byte keycode, int keysym) {
         int index = (keycode & 0xff) - MIN_KEYCODE;
         return keysyms[index*KEYSYMS_PER_KEYCODE+0] == keysym || keysyms[index*KEYSYMS_PER_KEYCODE+1] == keysym;
+    }
+
+    /**
+     * Keysyms per keycode clients are told the keymap has: 4 while a layout is on its second group, else 2, as the keymap
+     * always had before layouts.
+     */
+    public byte getKeysymsPerKeycode() {
+        return (byte)(layout != null ? 4 : 2);
+    }
+
+    /**
+     * The keysyms a keyboard layout puts on the typing keys, the characters each of TYPING_KEY_CODES types without and with
+     * Shift; null when they are the keymap's own, the US layout's. A key the layout types nothing with keeps its US
+     * keysyms, so it still types something with Mod5 set.
+     */
+    public static int[] layoutKeysyms(Layout layout) {
+        int[] keysyms = new int[TYPING_KEY_CODES.length * 2];
+        for (int i = 0; i < TYPING_KEY_CODES.length; i++) {
+            int keysym = keysymForLayoutCharacter(layout.get(TYPING_KEY_CODES[i], 0));
+            if (keysym != 0) {
+                keysyms[i*2] = keysym;
+                keysyms[i*2+1] = keysymForLayoutCharacter(layout.get(TYPING_KEY_CODES[i], KeyEvent.META_SHIFT_ON));
+            }
+            else {
+                keysyms[i*2] = US_LAYOUT_KEYSYMS[i*2];
+                keysyms[i*2+1] = US_LAYOUT_KEYSYMS[i*2+1];
+            }
+        }
+        return Arrays.equals(keysyms, US_LAYOUT_KEYSYMS) ? null : keysyms;
+    }
+
+    /** The keysym for a character KeyCharacterMap.get gives: a dead key's for a combining accent, 0 for no character. */
+    static int keysymForLayoutCharacter(int character) {
+        if ((character & KeyCharacterMap.COMBINING_ACCENT) != 0) {
+            return deadKeysym(character & KeyCharacterMap.COMBINING_ACCENT_MASK);
+        }
+        return keysymForCodePoint(character);
+    }
+
+    /** X's dead keysym for a combining accent, 0 for an accent X has none for. */
+    private static int deadKeysym(int accent) {
+        switch (accent) {
+            case 0x0300: return 0xfe50; // dead_grave
+            case 0x0301: return 0xfe51; // dead_acute
+            case 0x0302: return 0xfe52; // dead_circumflex
+            case 0x0303: return 0xfe53; // dead_tilde
+            case 0x0304: return 0xfe54; // dead_macron
+            case 0x0306: return 0xfe55; // dead_breve
+            case 0x0307: return 0xfe56; // dead_abovedot
+            case 0x0308: return 0xfe57; // dead_diaeresis
+            case 0x030a: return 0xfe58; // dead_abovering
+            case 0x030b: return 0xfe59; // dead_doubleacute
+            case 0x030c: return 0xfe5a; // dead_caron
+            case 0x0327: return 0xfe5b; // dead_cedilla
+            case 0x0328: return 0xfe5c; // dead_ogonek
+            default: return 0;
+        }
+    }
+
+    private static int[] typingKeysyms(Keyboard keyboard) {
+        int[] keysyms = new int[TYPING_KEY_CODES.length * 2];
+        for (int i = 0; i < TYPING_KEY_CODES.length; i++) {
+            int index = ((KEYCODE_MAP[TYPING_KEY_CODES[i]].getId() & 0xff) - MIN_KEYCODE) * KEYSYMS_PER_KEYCODE;
+            keysyms[i*2] = keyboard.keysyms[index];
+            keysyms[i*2+1] = keyboard.keysyms[index+1];
+        }
+        return keysyms;
+    }
+
+    /**
+     * Puts a layout's keysyms (layoutKeysyms) on the typing keys' second group, and Mode_switch on MODE_SWITCH_KEYCODE;
+     * null takes them off. The first group keeps the US keysyms, so that Wine, which works out a key's virtual-key code
+     * and scancode from them, keeps both where they are on a US keyboard. Returns whether the keymap changed.
+     */
+    boolean setLayout(int[] layoutKeysyms) {
+        if (Arrays.equals(layout, layoutKeysyms)) return false;
+        layout = layoutKeysyms;
+        for (int i = 0; i < TYPING_KEY_CODES.length; i++) {
+            int index = ((KEYCODE_MAP[TYPING_KEY_CODES[i]].getId() & 0xff) - MIN_KEYCODE) * KEYSYMS_PER_KEYCODE;
+            keysyms[index+2] = layout != null ? layout[i*2] : 0;
+            keysyms[index+3] = layout != null ? layout[i*2+1] : 0;
+        }
+        setKeysyms(MODE_SWITCH_KEYCODE, layout != null ? MODE_SWITCH_KEYSYM : 0, 0);
+        return true;
+    }
+
+    /** Whether keys type the layout on the keymap's second group: Mod5, the modifier of Mode_switch, in their events. */
+    void setLayoutActive(boolean active) {
+        modifiersMask.set(MOD5_FLAG, active && layout != null);
     }
 
     /**
@@ -100,6 +234,7 @@ public class Keyboard {
     private static ArrayList<Byte> createSpareKeycodes() {
         boolean[] onKeymap = new boolean[MAX_KEYCODE + 1];
         for (XKeycode xKeycode : XKeycode.values()) onKeymap[xKeycode.getId() & 0xff] = true;
+        onKeymap[MODE_SWITCH_KEYCODE & 0xff] = true;
         ArrayList<Byte> spareKeycodes = new ArrayList<>();
         for (int keycode = MIN_KEYCODE; keycode <= MAX_KEYCODE; keycode++) {
             if (!onKeymap[keycode]) spareKeycodes.add((byte)keycode);
@@ -159,9 +294,9 @@ public class Keyboard {
         }
         if (action == KeyEvent.ACTION_DOWN || action == KeyEvent.ACTION_UP) {
             int keyCode = event.getKeyCode();
-            if (keyCode >= keycodeMap.length) return false;
+            if (keyCode >= KEYCODE_MAP.length) return false;
 
-            XKeycode xKeycode = keycodeMap[keyCode];
+            XKeycode xKeycode = KEYCODE_MAP[keyCode];
             if (xKeycode == null) return false;
 
             if (action == KeyEvent.ACTION_DOWN) {
@@ -177,25 +312,48 @@ public class Keyboard {
         return true;
     }
 
+    /**
+     * Sends a key of a keyboard on its US keymap position. A hardware keyboard's key types the characters of the layout
+     * Android has for that keyboard (XServer.injectKeyboardKey).
+     */
     public boolean onKeyEvent(KeyEvent event) {
 
         int action = event.getAction();
         int keyCode = event.getKeyCode();
 
-        if (keyCode >= keycodeMap.length)
+        if (keyCode >= KEYCODE_MAP.length)
             return false;
 
-        XKeycode xKeycode = keycodeMap[keyCode];
+        XKeycode xKeycode = KEYCODE_MAP[keyCode];
         if (xKeycode == null)
             return false;
 
-        if (action == KeyEvent.ACTION_DOWN) {
-            xServer.injectKeyPress(xKeycode);
-        } else if (action == KeyEvent.ACTION_UP) {
-            xServer.injectKeyRelease(xKeycode);
+        if (action == KeyEvent.ACTION_DOWN || action == KeyEvent.ACTION_UP) {
+            InputDevice device = event.getDevice();
+            boolean pressed = action == KeyEvent.ACTION_DOWN;
+            if (device != null && !device.isVirtual()) {
+                xServer.injectKeyboardKey(xKeycode, pressed, layoutKeysymsOf(device));
+            } else if (pressed) {
+                xServer.injectKeyPress(xKeycode);
+            } else {
+                xServer.injectKeyRelease(xKeycode);
+            }
         }
 
         return true;
+    }
+
+    /**
+     * The layout keysyms (layoutKeysyms) of a keyboard's KeyCharacterMap. They are worked out once per InputDevice object:
+     * Android replaces a keyboard's object when its layout changes.
+     */
+    private int[] layoutKeysymsOf(InputDevice device) {
+        if (device != layoutDevice) {
+            KeyCharacterMap characterMap = device.getKeyCharacterMap();
+            layoutDeviceKeysyms = characterMap != null ? layoutKeysyms(characterMap::get) : null;
+            layoutDevice = device;
+        }
+        return layoutDeviceKeysyms;
     }
 
     private static XKeycode[] createKeycodeMap() {

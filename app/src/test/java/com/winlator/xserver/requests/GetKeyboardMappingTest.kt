@@ -7,6 +7,7 @@ import com.winlator.xconnector.XStreamLock
 import com.winlator.xserver.InputDeviceManagerButtonReleaseTest
 import com.winlator.xserver.Keyboard
 import com.winlator.xserver.ScreenInfo
+import com.winlator.xserver.TestLayouts
 import com.winlator.xserver.XClient
 import com.winlator.xserver.XKeycode
 import com.winlator.xserver.XServer
@@ -53,6 +54,47 @@ class GetKeyboardMappingTest {
         assertEquals(0x0100043f, replyKeysym((200 - 8) * 2))
         assertEquals(0x0100041f, replyKeysym((200 - 8) * 2 + 1))
         assertEquals(0, replyKeysym((255 - 8) * 2 + 1))
+    }
+
+    /** Xlib takes a key's keysyms in the second group from the third and fourth: a layout's characters go there. */
+    @Test
+    fun `replies with both groups while a hardware keyboard's layout is on the keymap`() {
+        server.injectKeyboardKey(XKeycode.KEY_W, true, Keyboard.layoutKeysyms(TestLayouts.RUSSIAN))
+
+        request(XKeycode.KEY_Q.id.toInt(), 2)
+
+        assertEquals(4, output.buffer.get(1).toInt())
+        assertEquals("reply length: 2 keycodes × 4 keysyms", 8, output.buffer.getInt(4))
+        assertEquals(
+            listOf('q'.code, 'Q'.code, 0x01000439, 0x01000419, 'w'.code, 'W'.code, 0x01000446, 0x01000426),
+            (0 until 8).map(::replyKeysym),
+        )
+        assertEquals(32 + 4 * 8, output.buffer.position())
+    }
+
+    @Test
+    fun `replies with one group again once the layout is off the keymap`() {
+        server.injectKeyboardKey(XKeycode.KEY_W, true, Keyboard.layoutKeysyms(TestLayouts.RUSSIAN))
+        server.injectKeyboardKey(XKeycode.KEY_W, false, null)
+
+        request(XKeycode.KEY_Q.id.toInt(), 2)
+
+        assertEquals(2, output.buffer.get(1).toInt())
+        assertEquals(listOf('q', 'Q', 'w', 'W').map { it.code }, (0 until 4).map(::replyKeysym))
+    }
+
+    /** Mod5 holds the keycode that carries Mode_switch while a layout is on, which makes Xlib type the second group. */
+    @Test
+    fun `the modifier map puts the Mode_switch keycode on Mod5`() {
+        KeyboardRequests.getModifierMapping(client, RequestInput(), output)
+
+        assertEquals("one keycode per modifier", 1, output.buffer.get(1).toInt())
+        assertEquals(2, output.buffer.getInt(4))
+        assertEquals(
+            listOf(0, 0, 0, 0, 0, 0, 0, Keyboard.MODE_SWITCH_KEYCODE.toInt() and 0xff),
+            (0 until 8).map { output.buffer.get(32 + it).toInt() and 0xff },
+        )
+        assertEquals(40, output.buffer.position())
     }
 
     @Test(expected = BadValue::class)
