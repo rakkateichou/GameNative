@@ -519,7 +519,7 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
 
         if (LsfgVkManager.isSupported(container)) {
             LsfgVkManager.ensureRuntimeInstalled(environment.getContext(), container);
-            LsfgVkManager.writeConfig(container);
+            LsfgVkManager.writeConfig(container, environment.getContext());
             // A gamescope session must not load the lsfg-vk layer: its device init on this driver's
             // Turnip takes gamescope's own vkCreateDevice with it. Frame generation runs in the KMS
             // shim instead, configured through the daemon.

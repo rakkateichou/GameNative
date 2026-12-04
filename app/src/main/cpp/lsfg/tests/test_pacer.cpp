@@ -78,6 +78,55 @@ void TestMultiplierCappedAtRefreshRate() {
     CHECK(x3 <= 61.0 && x3 >= 57.0, "x3 at 25 fps on 60 Hz shows %.1f fps, want about 60", x3);
 }
 
+// Game frames over [settle, settle + seconds) that got exactly zero / one / more generated frames.
+struct Cadence {
+    int none = 0;
+    int one = 0;
+    int more = 0;
+};
+
+Cadence GenerationCadence(lsfg::LsfgPacerConfig config, double source_fps, double settle = 2.0,
+                          double seconds = 10.0) {
+    lsfg::LsfgPacer pacer;
+    pacer.SetConfig(config);
+    const auto start = lsfg::LsfgPacer::Clock::time_point{} + std::chrono::hours(1);
+    uint64_t frames = 0;
+    Cadence cadence;
+    for (double t = 0; t < settle + seconds; t += 1.0 / source_fps) {
+        ++frames;
+        const auto now = start + std::chrono::duration_cast<lsfg::LsfgPacer::Clock::duration>(
+                                     std::chrono::duration<double>(t));
+        const lsfg::LsfgPlan plan = pacer.Plan(CAPACITY, frames, now);
+        if (t < settle) continue;
+        if (plan.generations == 0) ++cadence.none;
+        else if (plan.generations == 1) ++cadence.one;
+        else ++cadence.more;
+    }
+    return cadence;
+}
+
+void TestHalfRefreshCapGivesEvenDouble() {
+    // What the half-refresh cap (LsfgHalfRefreshCap.kt) relies on: a game capped at half the refresh rate gets
+    // exactly one generated frame after every one of its frames, at any multiplier, and the panel shows its full
+    // rate. Divinity OS EE on the Thor: 44 fps x2 on 60 Hz is an uneven mix instead.
+    for (uint32_t multiplier = 2; multiplier <= 4; ++multiplier) {
+        const Cadence capped = GenerationCadence(Multiplier(multiplier, 60), 30);
+        CHECK(capped.none == 0 && capped.more == 0 && capped.one > 0,
+              "x%u at 30 fps on 60 Hz: %d frames without a generated frame, %d with one, %d with more; want all one",
+              multiplier, capped.none, capped.one, capped.more);
+        const double rate = OutputRate(Multiplier(multiplier, 60), 30);
+        CHECK(rate > 59.0 && rate < 61.0, "x%u at 30 fps on 60 Hz shows %.1f fps, want 60", multiplier, rate);
+    }
+    const Cadence fast_panel = GenerationCadence(Multiplier(2, 120), 60);
+    CHECK(fast_panel.none == 0 && fast_panel.more == 0,
+          "x2 at 60 fps on 120 Hz: %d without, %d with more; want one each", fast_panel.none, fast_panel.more);
+
+    const Cadence uneven = GenerationCadence(Multiplier(2, 60), 44);
+    CHECK(uneven.none > 0 && uneven.one > 0,
+          "x2 at 44 fps on 60 Hz: %d frames without a generated frame, %d with one; want a mix", uneven.none,
+          uneven.one);
+}
+
 void TestNoGenerationAtRefreshRate() {
     // A game already at the refresh rate leaves no room for generated frames.
     const double rate = OutputRate(Multiplier(2, 60), 60);
@@ -105,6 +154,7 @@ int main() {
     TestNoGenerationAtRefreshRate();
     TestUnknownRefreshRateKeepsMultiplier();
     TestTargetRateUnchanged();
+    TestHalfRefreshCapGivesEvenDouble();
     std::printf("lsfg pacer: %d passed, %d failed\n", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;
 }

@@ -44,6 +44,41 @@ object LsfgQuickMenuHelper {
         }
     }
 
+    /**
+     * The half-refresh cap in force in the running X11 session in fps, 0 for none ([LsfgHalfRefreshCap]). Every
+     * runtime write of the layer's config carries it as fps_limit instead of the user's limiter, so a settings change
+     * from the quick menu (multiplier, backend, present mode) doesn't drop it. The session screen sets it whenever it
+     * works out the limit in force, first when the session starts.
+     */
+    @Volatile
+    var halfRefreshCapFps: Int = 0
+
+    /**
+     * Hot-apply [halfRefreshCapFps] to the layer's fps_limit (0 = back to the user's limiter). A change of fps_limit
+     * alone is applied in place, without recreating the game's swapchain; unlike [applySettings] this leaves the
+     * renderer's frame-generation pipeline alone, so it can run whenever the automatic mode decides. Synchronous,
+     * like [applySettings]: queued, it could land after a newer write and leave a stale limit.
+     */
+    fun applyHalfRefreshCap(container: Container) {
+        val settings = readSettings(container)
+        val multiplier = sanitizeMultiplier(settings.multiplier)
+        val enabled = LsfgVkManager.isArmed(container) && multiplier >= 2
+        LsfgVkManager.updateConfigAtRuntime(
+            container,
+            enabled,
+            if (enabled) multiplier else 2,
+            sanitizeFlowScale(settings.flowScale),
+            settings.performanceMode,
+            fpsLimitOverride = halfRefreshCapFps.takeIf { it > 0 },
+        )
+    }
+
+    /** Persist the half-refresh cap mode. */
+    fun persistHalfRefreshMode(container: Container, mode: LsfgHalfRefreshMode) {
+        container.putExtra(LsfgVkManager.EXTRA_HALF_REFRESH_CAP, mode.extraValue)
+        container.saveData()
+    }
+
     /** Persist the backend and hot-apply it. */
     fun applyBackend(container: Container, backend: String, isX11Display: Boolean) {
         applyExecutor.execute {
@@ -100,6 +135,7 @@ object LsfgQuickMenuHelper {
                 effectiveMultiplier,
                 flowScale,
                 settings.performanceMode,
+                fpsLimitOverride = halfRefreshCapFps.takeIf { it > 0 },
             )
             LsfgVkManager.refreshNativeRuntime(container)
         } else {

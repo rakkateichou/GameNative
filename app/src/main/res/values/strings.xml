@@ -3191,6 +3191,13 @@
     <string name="lsfg_backend_desc">Legacy runs the lsfg-vk layer inside the game; Native runs frame generation in the GameNative renderer</string>
     <string name="lsfg_backend_legacy">Legacy (layer)</string>
     <string name="lsfg_backend_native">Native (renderer)</string>
+    <string name="lsfg_half_refresh">Cap at half refresh</string>
+    <string name="lsfg_half_refresh_desc">Caps the game at half the refresh rate (30 fps on a 60 Hz screen) so every game frame gets exactly one generated frame. Without it, a game between half and full refresh gets an uneven mix of real and generated frames. Auto caps only while the game can\'t hold the refresh rate, and lifts the cap for a few seconds now and then to check. An FPS limiter you set below the refresh rate always wins.</string>
+    <string name="lsfg_half_refresh_off">Off</string>
+    <string name="lsfg_half_refresh_auto">Auto</string>
+    <string name="lsfg_half_refresh_always">Always</string>
+    <string name="lsfg_half_refresh_status_capped">Capping the game at %1$d fps</string>
+    <string name="lsfg_half_refresh_status_uncapped">Not capping right now</string>
     <string name="lsfg_not_supported">Frame generation requires a Bionic container</string>
     <string name="lsfg_install_prompt">Lossless Scaling not installed. Tap to install. Only known to work on Adreno 6xx and above.</string>
     <string name="lsfg_not_in_library">Lossless Scaling not in your Steam library</string>
