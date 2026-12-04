@@ -448,6 +448,29 @@ internal fun gameViewDrawsCursor(
     showCursorInTouchscreenMode: Boolean,
 ): Boolean = !disableMouseInput && (!touchscreenMode || showCursorInTouchscreenMode)
 
+/**
+ * Whether the game view should take pointer capture. Outside touchscreen mode it always has. In touchscreen mode it
+ * does once a mouse moves or scrolls over the game (a companion app's touchpad, a USB mouse): uncaptured, the game
+ * view only sees a mouse while a button is held, so moving it left the game's cursor where it was, and Android's own
+ * pointer could reach the top edge and pull down the status bar. Touches are never captured, so touch input stays.
+ * The setting "capture pointer on external mouse" (off = the game view never handles captured events) turns the
+ * touchscreen-mode capture off.
+ */
+internal fun shouldCapturePointer(
+    touchscreenMode: Boolean,
+    disableMouseInput: Boolean,
+    mouseMoved: Boolean,
+    captureOnExternalMouse: Boolean = true,
+): Boolean = !touchscreenMode || (mouseMoved && !disableMouseInput && captureOnExternalMouse)
+
+/** A mouse moving or scrolling without a button held: what an uncaptured game view never passes on to the game. */
+internal fun isMouseMotion(fromMouse: Boolean, action: Int): Boolean =
+    fromMouse && (
+        action == MotionEvent.ACTION_HOVER_MOVE ||
+            action == MotionEvent.ACTION_HOVER_ENTER ||
+            action == MotionEvent.ACTION_SCROLL
+        )
+
 internal fun portraitGameHostHeight(
     isPortrait: Boolean,
     screenWidth: Int,
@@ -1274,9 +1297,13 @@ fun XServerScreen(
         }
     }
 
-    val tryCapturePointer: () -> Boolean = {
+    // mouseMoved: the event that asks is a mouse moving or scrolling over the game (see shouldCapturePointer).
+    val tryCapturePointer: (Boolean) -> Boolean = { mouseMoved ->
         if (!ui.showElementEditor && !ui.keepPausedForEditor && !ui.showQuickMenu && !ui.isEditMode &&
-            !container.isTouchscreenMode) {
+            shouldCapturePointer(
+                container.isTouchscreenMode, container.isDisableMouseInput, mouseMoved,
+                PrefManager.getBoolean("capture_pointer_on_external_mouse", true),
+            )) {
             PluviaApp.touchpadView?.postDelayed({
                 val view = PluviaApp.touchpadView
                 if (view != null) {
@@ -1369,7 +1396,7 @@ fun XServerScreen(
                     device.supportsSource(InputDevice.SOURCE_TOUCHPAD)
             if (isMouse) {
                 ui.hasPhysicalMouse = true
-                if (!ui.hasUpdatedScreenGamepad && tryCapturePointer()) {
+                if (!ui.hasUpdatedScreenGamepad && tryCapturePointer(false)) {
                     ui.hasUpdatedScreenGamepad = true
 
                     hideInputControls()
@@ -2001,7 +2028,7 @@ fun XServerScreen(
                             ui.areControlsVisible = false
                         }
                     }
-                    tryCapturePointer()
+                    tryCapturePointer(isMouseMotion(it.event.isFromSource(InputDevice.SOURCE_MOUSE), it.event.actionMasked))
                 }
             }
             val event = it.event
