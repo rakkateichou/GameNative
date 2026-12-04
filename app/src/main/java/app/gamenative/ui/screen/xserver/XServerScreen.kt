@@ -436,6 +436,18 @@ internal fun parseScreenSize(screenSize: String): Pair<Int, Int>? {
     return width to height
 }
 
+/**
+ * Whether the game view draws the mouse cursor itself (the X cursor). While it does, Android's own pointer over the
+ * game view is a second cursor: a mouse that isn't captured (touchscreen mode, or a virtual mouse such as a
+ * companion app's touchpad) showed Android's arrow next to the game's cursor. When the game view hides its cursor,
+ * Android's pointer is the only one and stays.
+ */
+internal fun gameViewDrawsCursor(
+    disableMouseInput: Boolean,
+    touchscreenMode: Boolean,
+    showCursorInTouchscreenMode: Boolean,
+): Boolean = !disableMouseInput && (!touchscreenMode || showCursorInTouchscreenMode)
+
 internal fun portraitGameHostHeight(
     isPortrait: Boolean,
     screenWidth: Int,
@@ -734,10 +746,11 @@ fun XServerScreen(
     var showPlayingBlockedDialog by rememberSaveable { mutableStateOf(false) }
     var playingBlockedRemoteName by rememberSaveable { mutableStateOf<String?>(null) }
     var steamHostFailure by remember { mutableStateOf<String?>(null) }
-    fun shouldShowMouseCursor(): Boolean {
-        return !container.isDisableMouseInput &&
-            (!container.isTouchscreenMode || ui.currentGestureConfig.showCursorInTouchscreenMode)
-    }
+    fun shouldShowMouseCursor(): Boolean = gameViewDrawsCursor(
+        disableMouseInput = container.isDisableMouseInput,
+        touchscreenMode = container.isTouchscreenMode,
+        showCursorInTouchscreenMode = ui.currentGestureConfig.showCursorInTouchscreenMode,
+    )
     fun applyMouseCursorVisibility() {
         ui.xServerView?.renderer?.setCursorVisible(shouldShowMouseCursor())
     }
@@ -2143,13 +2156,24 @@ fun XServerScreen(
     }
 
     val isPortrait = container.isPortraitMode
+    // No Android pointer over the game while the game view draws its own cursor (see gameViewDrawsCursor). Read from
+    // Compose state so a touchscreen-mode toggle or a gesture-setting change updates it at once.
+    val hiddenPointerIcon = remember(context) {
+        PointerIcon(android.view.PointerIcon.getSystemIcon(context, android.view.PointerIcon.TYPE_NULL))
+    }
+    val gameViewPointerIcon = if (gameViewDrawsCursor(
+            disableMouseInput = container.isDisableMouseInput,
+            touchscreenMode = ui.isTouchscreenModeActive,
+            showCursorInTouchscreenMode = ui.currentGestureConfig.showCursorInTouchscreenMode,
+        )
+    ) hiddenPointerIcon else PointerIcon.Default
     // var launchedView by rememberSaveable { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxSize()) {
         key(isPortrait) {
         AndroidView(
         modifier = Modifier
             .fillMaxSize()
-            .pointerHoverIcon(PointerIcon.Default)
+            .pointerHoverIcon(gameViewPointerIcon)
             .pointerInteropFilter { event ->
                 val hud = ui.performanceHudView
                 if (hud != null) {
