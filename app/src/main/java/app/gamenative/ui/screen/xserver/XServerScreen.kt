@@ -171,6 +171,8 @@ import app.gamenative.utils.ExecutableSelectionUtils
 import app.gamenative.utils.FexCodeCaches
 import app.gamenative.utils.FexCodeMaps
 import app.gamenative.utils.FexCodePages
+import app.gamenative.utils.LsfgHalfRefreshMode
+import app.gamenative.utils.LsfgHalfRefreshSession
 import app.gamenative.utils.LsfgQuickMenuHelper
 import app.gamenative.utils.LsfgVkManager
 import app.gamenative.utils.ManifestComponentHelper
@@ -761,6 +763,11 @@ fun XServerScreen(
     var lsfgPerformanceMode by rememberSaveable(container.id) { mutableStateOf(initialLsfgSettings.performanceMode) }
     /** The rate last reported to the daemon, so a mode nudge is only asked for when it changes. */
     var advertisedPanelHz by remember(container.id) { mutableIntStateOf(0) }
+    // LSFG half-refresh cap (LsfgHalfRefreshCap.kt). X11 sessions only: the gamescope presenter paces on its own.
+    val halfRefresh = remember(container.id) { LsfgHalfRefreshSession(LsfgVkManager.halfRefreshMode(container)) }
+    var halfRefreshMode by remember(container.id) { mutableStateOf(halfRefresh.mode) }
+    /** The half-refresh cap in force (0 = none), as last applied to the engines and the layer. */
+    var halfRefreshCapFps by remember(container.id) { mutableIntStateOf(0) }
 
     fun persistFpsLimiterState() {
         container.putExtra(FPS_LIMITER_ENABLED_EXTRA, fpsLimiterEnabled)
@@ -866,8 +873,25 @@ fun XServerScreen(
         )
     }
 
-    fun effectiveFpsLimit(): Int =
+    fun userFpsLimit(): Int =
         if (fpsLimiterEnabled) fpsLimiterTarget else 0
+
+    /**
+     * The limiter the user set themselves, 0 for none: the saved one. Until the user changes it the session runs
+     * the limiter "on at 60" without saving it, and the LSFG layer doesn't apply that default either.
+     */
+    fun userSetFpsLimit(): Int =
+        if (container.getExtra(FPS_LIMITER_ENABLED_EXTRA).isEmpty()) 0 else userFpsLimit()
+
+    fun halfRefreshGenerating(): Boolean = isX11Display && isLsfgAvailable && lsfgMultiplier >= 2
+
+    /** The limit in force: the user's limiter, or the LSFG half-refresh cap while it is engaged. */
+    fun effectiveFpsLimit(): Int {
+        val refreshHz = detectRefreshRateHz(context, ui.xServerView as? View)
+        halfRefreshCapFps = halfRefresh.capFps(userSetFpsLimit(), refreshHz, halfRefreshGenerating())
+        LsfgQuickMenuHelper.halfRefreshCapFps = halfRefreshCapFps
+        return if (halfRefreshCapFps > 0) halfRefreshCapFps else userFpsLimit()
+    }
 
 
     fun applyLsfgSettings() {
@@ -879,10 +903,36 @@ fun XServerScreen(
         )
     }
 
+    /** Re-applies the limit when the half-refresh cap engages or lets go: the engines, and the layer in place. */
+    fun applyHalfRefreshCap() {
+        val before = halfRefreshCapFps
+        val limit = effectiveFpsLimit()
+        if (halfRefreshCapFps == before) return
+        Timber.tag("LsfgHalfRefresh").i(
+            "cap %d -> %d fps (mode=%s, auto=%s)",
+            before,
+            halfRefreshCapFps,
+            halfRefreshMode.extraValue,
+            halfRefresh.autoState,
+        )
+        applyFpsLimiterToEngines(limit)
+        LsfgQuickMenuHelper.applyHalfRefreshCap(container)
+        // A probe has to see what the game can do: reopen clocks a tuner trimmed toward the capped rate.
+        if (halfRefresh.probing) PowerManager.openTunerClocksForProbe()
+    }
+
+    fun applyLsfgHalfRefreshMode(mode: LsfgHalfRefreshMode) {
+        halfRefreshMode = mode
+        halfRefresh.mode = mode
+        LsfgQuickMenuHelper.persistHalfRefreshMode(container, mode)
+        applyHalfRefreshCap()
+    }
+
     fun applyFpsLimiterEnabled(enabled: Boolean) {
         fpsLimiterEnabled = enabled
-        applyFpsLimiterToEngines(effectiveFpsLimit())
+        // Saved first: the half-refresh cap goes by the saved limiter (userSetFpsLimit).
         persistFpsLimiterState()
+        applyFpsLimiterToEngines(effectiveFpsLimit())
         if (isLsfgAvailable && lsfgMultiplier >= 2) {
             applyLsfgSettings()
         }
@@ -891,10 +941,10 @@ fun XServerScreen(
     fun applyFpsLimiterTarget(target: Int) {
         val sanitized = target.coerceAtLeast(5).coerceAtMost(ui.detectedMaxRefreshRateHz)
         fpsLimiterTarget = sanitized
+        persistFpsLimiterState()
         if (fpsLimiterEnabled) {
             applyFpsLimiterToEngines(effectiveFpsLimit())
         }
-        persistFpsLimiterState()
         if (isLsfgAvailable && lsfgMultiplier >= 2) {
             applyLsfgSettings()
         }
@@ -963,6 +1013,25 @@ fun XServerScreen(
             fpsLimiterTarget = clampedTarget
         }
         applyFpsLimiterToEngines(effectiveFpsLimit())
+    }
+
+    // The automatic half-refresh cap samples the game's frame rate once a second.
+    LaunchedEffect(ui.xServerView, halfRefreshMode) {
+        if (!isX11Display || halfRefreshMode != LsfgHalfRefreshMode.AUTO) return@LaunchedEffect
+        while (true) {
+            delay(1_000L)
+            val rating = ui.frameRating ?: continue
+            val generating = halfRefreshGenerating()
+            halfRefresh.onTick(
+                nowMs = SystemClock.elapsedRealtime(),
+                counterFrames = rating.totalFrames,
+                frameStride = lsfgFrameSampleStride(generating, lsfgMultiplier, !LsfgVkManager.isNativeBackend(container)),
+                userLimitFps = userSetFpsLimit(),
+                refreshHz = detectRefreshRateHz(context, ui.xServerView as? View),
+                generating = generating,
+            )
+            applyHalfRefreshCap()
+        }
     }
 
     fun restorePerformanceHudPosition() {
@@ -3389,6 +3458,9 @@ fun XServerScreen(
                 onMultiplierChanged = ::applyLsfgMultiplier,
                 onFlowScaleChanged = ::applyLsfgFlowScale,
                 onPerformanceModeChanged = ::applyLsfgPerformanceMode,
+                halfRefreshMode = halfRefreshMode,
+                halfRefreshCapFps = halfRefreshCapFps,
+                onHalfRefreshModeChanged = ::applyLsfgHalfRefreshMode,
             ),
             onRequestOpen = { ui.showQuickMenu = true },
             // Immersive tab (tab only visible when hosted by ImmersiveXrActivity)

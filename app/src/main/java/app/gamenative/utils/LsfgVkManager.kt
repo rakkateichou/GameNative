@@ -20,6 +20,7 @@ import java.io.File
 import java.util.Locale
 import timber.log.Timber
 import kotlin.jvm.JvmStatic
+import kotlin.math.roundToInt
 
 /**
  * Manages the lsfg-vk Vulkan implicit layer for frame generation.
@@ -79,6 +80,9 @@ object LsfgVkManager {
     const val EXTRA_PERFORMANCE_MODE = "lsfgPerformanceMode"
     const val EXTRA_PRESENT_MODE = "lsfgPresentMode"
     const val EXTRA_BACKEND = "lsfgBackend"
+
+    /** Half-refresh cap mode ("off", "auto", "always"); see [LsfgHalfRefreshCap]. */
+    const val EXTRA_HALF_REFRESH_CAP = "lsfgHalfRefreshCap"
 
     const val BACKEND_LEGACY = "legacy"
     const val BACKEND_NATIVE = "native"
@@ -200,6 +204,23 @@ object LsfgVkManager {
     fun fpsLimit(container: Container): Int {
         if (!parseBool(container.getExtra(EXTRA_FPS_LIMITER_ENABLED, "false"))) return 0
         return container.getExtra(EXTRA_FPS_LIMITER_TARGET, "0").toIntOrNull()?.coerceAtLeast(0) ?: 0
+    }
+
+    /** The container's half-refresh cap mode; off unless the user picked one. */
+    @JvmStatic
+    fun halfRefreshMode(container: Container): LsfgHalfRefreshMode =
+        LsfgHalfRefreshMode.fromExtra(container.getExtra(EXTRA_HALF_REFRESH_CAP, ""))
+
+    /**
+     * fps_limit for the config written at launch: the user's limiter ([fpsLimit]), or half the refresh rate when the
+     * container always caps LSFG at half refresh and the user's limiter doesn't already hold the game lower. Only a
+     * limiter the user saved counts, as in the session screen: the session's unsaved default ("on at 60") never
+     * reached the layer.
+     */
+    internal fun launchFpsLimit(container: Container, generating: Boolean, refreshHz: Int): Int {
+        val userLimit = fpsLimit(container)
+        val cap = LsfgHalfRefreshCap.launchCapFps(halfRefreshMode(container), userLimit, refreshHz, generating)
+        return if (cap > 0) cap else userLimit
     }
 
     // ---- Vsync clock ------------------------------------------------------
@@ -531,14 +552,22 @@ object LsfgVkManager {
      * @return true if the config was written successfully
      */
     @JvmStatic
-    fun writeConfig(container: Container): Boolean {
+    @JvmOverloads
+    fun writeConfig(container: Container, context: Context? = null): Boolean {
         if (!isSupported(container)) return false
 
         return try {
             val dllPath = containerDllPath(container)
             val savedMultiplier = multiplier(container)
-            val frameGenActive = parseBool(container.getExtra(EXTRA_ARMED, "false")) &&
-                dllPath != null && savedMultiplier >= 2 && !isNativeBackend(container)
+            // Frame generation in either backend; the layer itself only generates for the legacy one.
+            val generating = parseBool(container.getExtra(EXTRA_ARMED, "false")) &&
+                dllPath != null && savedMultiplier >= 2
+            val frameGenActive = generating && !isNativeBackend(container)
+            val refreshHz = context?.let { displayRefreshRate(it).roundToInt() } ?: 0
+            val launchLimit = launchFpsLimit(container, generating, refreshHz)
+            if (launchLimit != fpsLimit(container)) {
+                Timber.tag(TAG).i("LSFG half-refresh cap: launching capped at %d fps (%d Hz)", launchLimit, refreshHz)
+            }
             val configFile = File(container.rootDir, CONFIG_RELATIVE_PATH)
             val configText = buildConfigToml(
                 dllPath = dllPath,
@@ -546,7 +575,7 @@ object LsfgVkManager {
                 multiplier = if (frameGenActive) savedMultiplier else 1,
                 flowScale = flowScale(container),
                 performanceMode = performanceMode(container) && frameGenActive,
-                fpsLimit = fpsLimit(container),
+                fpsLimit = launchLimit,
                 presentMode = presentMode(container),
             )
             val ok = writeConfigAtomic(configFile, configText)
@@ -829,7 +858,7 @@ object LsfgVkManager {
             if (ok) {
                 Timber.tag(TAG).i(
                     "Hot-reloaded conf.toml: enabled=%s, multiplier=%d, flowScale=%.2f, perf=%s, fpsLimit=%d",
-                    frameGenActive, multiplier, flowScale, performanceMode, fpsLimit(container)
+                    frameGenActive, multiplier, flowScale, performanceMode, fpsLimitOverride ?: fpsLimit(container)
                 )
             }
             ok

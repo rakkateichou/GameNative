@@ -125,6 +125,7 @@ import app.gamenative.ui.theme.slidingFill
 import app.gamenative.ui.theme.themePanelLayers
 import app.gamenative.ui.theme.themedPanelColor
 import app.gamenative.ui.util.adaptivePanelWidth
+import app.gamenative.utils.LsfgHalfRefreshMode
 import app.gamenative.utils.MathUtils.normalizedProgress
 import com.winlator.container.Container
 import com.winlator.inputcontrols.ControlsProfile
@@ -407,6 +408,10 @@ class LsfgQuickMenuState(
     val onMultiplierChanged: (Int) -> Unit = {},
     val onFlowScaleChanged: (Float) -> Unit = {},
     val onPerformanceModeChanged: (Boolean) -> Unit = {},
+    val halfRefreshMode: LsfgHalfRefreshMode = LsfgHalfRefreshMode.OFF,
+    /** The half-refresh cap in force now, 0 for none. */
+    val halfRefreshCapFps: Int = 0,
+    val onHalfRefreshModeChanged: (LsfgHalfRefreshMode) -> Unit = {},
 )
 
 @Composable
@@ -1126,6 +1131,9 @@ fun QuickMenu(
                                             onMultiplierChanged = onLsfgMultiplierChanged,
                                             onFlowScaleChanged = onLsfgFlowScaleChanged,
                                             onPerformanceModeChanged = onLsfgPerformanceModeChanged,
+                                            halfRefreshMode = lsfg.halfRefreshMode,
+                                            halfRefreshCapFps = lsfg.halfRefreshCapFps,
+                                            onHalfRefreshModeChanged = lsfg.onHalfRefreshModeChanged,
                                             backend = lsfgBackend,
                                             showBackend = !isGamescopeSession,
                                             onBackendChanged = { backend ->
@@ -1941,6 +1949,9 @@ private fun LsfgQuickMenuTab(
     onMultiplierChanged: (Int) -> Unit,
     onFlowScaleChanged: (Float) -> Unit,
     onPerformanceModeChanged: (Boolean) -> Unit,
+    halfRefreshMode: LsfgHalfRefreshMode,
+    halfRefreshCapFps: Int,
+    onHalfRefreshModeChanged: (LsfgHalfRefreshMode) -> Unit,
     backend: String,
     onBackendChanged: (String) -> Unit,
     /** Hidden for a gamescope session: the presenter owns the engine there, so there is no choice. */
@@ -2021,6 +2032,46 @@ private fun LsfgQuickMenuTab(
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
+
+                // ── Half-refresh cap (Off / Auto / Always), X11 sessions only like the backend ──
+                if (showBackend) {
+                    QuickMenuSectionHeader(
+                        title = stringResource(R.string.lsfg_half_refresh),
+                        subtitle = stringResource(R.string.lsfg_half_refresh_desc),
+                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf(
+                            LsfgHalfRefreshMode.OFF to stringResource(R.string.lsfg_half_refresh_off),
+                            LsfgHalfRefreshMode.AUTO to stringResource(R.string.lsfg_half_refresh_auto),
+                            LsfgHalfRefreshMode.ALWAYS to stringResource(R.string.lsfg_half_refresh_always),
+                        ).forEach { (value, label) ->
+                            QuickMenuChoiceChip(
+                                text = label,
+                                selected = halfRefreshMode == value,
+                                accentColor = accentColor,
+                                onClick = { onHalfRefreshModeChanged(value) },
+                                modifier = Modifier.width(80.dp),
+                            )
+                        }
+                    }
+                    if (halfRefreshMode != LsfgHalfRefreshMode.OFF) {
+                        Text(
+                            text = if (halfRefreshCapFps > 0) {
+                                stringResource(R.string.lsfg_half_refresh_status_capped, halfRefreshCapFps)
+                            } else {
+                                stringResource(R.string.lsfg_half_refresh_status_uncapped)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
 
                 // ── Present Mode (Mailbox / FIFO) ─────────────────────────
                 QuickMenuSectionHeader(
