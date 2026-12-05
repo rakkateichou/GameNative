@@ -436,6 +436,41 @@ internal fun parseScreenSize(screenSize: String): Pair<Int, Int>? {
     return width to height
 }
 
+/**
+ * Whether the game view draws the mouse cursor itself (the X cursor). While it does, Android's own pointer over the
+ * game view is a second cursor: a mouse that isn't captured (touchscreen mode, or a virtual mouse such as a
+ * companion app's touchpad) showed Android's arrow next to the game's cursor. When the game view hides its cursor,
+ * Android's pointer is the only one and stays.
+ */
+internal fun gameViewDrawsCursor(
+    disableMouseInput: Boolean,
+    touchscreenMode: Boolean,
+    showCursorInTouchscreenMode: Boolean,
+): Boolean = !disableMouseInput && (!touchscreenMode || showCursorInTouchscreenMode)
+
+/**
+ * Whether the game view should take pointer capture. Outside touchscreen mode it always has. In touchscreen mode it
+ * does once a mouse moves or scrolls over the game (a companion app's touchpad, a USB mouse): uncaptured, the game
+ * view only sees a mouse while a button is held, so moving it left the game's cursor where it was, and Android's own
+ * pointer could reach the top edge and pull down the status bar. Touches are never captured, so touch input stays.
+ * The setting "capture pointer on external mouse" (off = the game view never handles captured events) turns the
+ * touchscreen-mode capture off.
+ */
+internal fun shouldCapturePointer(
+    touchscreenMode: Boolean,
+    disableMouseInput: Boolean,
+    mouseMoved: Boolean,
+    captureOnExternalMouse: Boolean = true,
+): Boolean = !touchscreenMode || (mouseMoved && !disableMouseInput && captureOnExternalMouse)
+
+/** A mouse moving or scrolling without a button held: what an uncaptured game view never passes on to the game. */
+internal fun isMouseMotion(fromMouse: Boolean, action: Int): Boolean =
+    fromMouse && (
+        action == MotionEvent.ACTION_HOVER_MOVE ||
+            action == MotionEvent.ACTION_HOVER_ENTER ||
+            action == MotionEvent.ACTION_SCROLL
+        )
+
 internal fun portraitGameHostHeight(
     isPortrait: Boolean,
     screenWidth: Int,
@@ -734,10 +769,11 @@ fun XServerScreen(
     var showPlayingBlockedDialog by rememberSaveable { mutableStateOf(false) }
     var playingBlockedRemoteName by rememberSaveable { mutableStateOf<String?>(null) }
     var steamHostFailure by remember { mutableStateOf<String?>(null) }
-    fun shouldShowMouseCursor(): Boolean {
-        return !container.isDisableMouseInput &&
-            (!container.isTouchscreenMode || ui.currentGestureConfig.showCursorInTouchscreenMode)
-    }
+    fun shouldShowMouseCursor(): Boolean = gameViewDrawsCursor(
+        disableMouseInput = container.isDisableMouseInput,
+        touchscreenMode = container.isTouchscreenMode,
+        showCursorInTouchscreenMode = ui.currentGestureConfig.showCursorInTouchscreenMode,
+    )
     fun applyMouseCursorVisibility() {
         ui.xServerView?.renderer?.setCursorVisible(shouldShowMouseCursor())
     }
@@ -1261,9 +1297,13 @@ fun XServerScreen(
         }
     }
 
-    val tryCapturePointer: () -> Boolean = {
+    // mouseMoved: the event that asks is a mouse moving or scrolling over the game (see shouldCapturePointer).
+    val tryCapturePointer: (Boolean) -> Boolean = { mouseMoved ->
         if (!ui.showElementEditor && !ui.keepPausedForEditor && !ui.showQuickMenu && !ui.isEditMode &&
-            !container.isTouchscreenMode) {
+            shouldCapturePointer(
+                container.isTouchscreenMode, container.isDisableMouseInput, mouseMoved,
+                PrefManager.getBoolean("capture_pointer_on_external_mouse", true),
+            )) {
             PluviaApp.touchpadView?.postDelayed({
                 val view = PluviaApp.touchpadView
                 if (view != null) {
@@ -1356,7 +1396,7 @@ fun XServerScreen(
                     device.supportsSource(InputDevice.SOURCE_TOUCHPAD)
             if (isMouse) {
                 ui.hasPhysicalMouse = true
-                if (!ui.hasUpdatedScreenGamepad && tryCapturePointer()) {
+                if (!ui.hasUpdatedScreenGamepad && tryCapturePointer(false)) {
                     ui.hasUpdatedScreenGamepad = true
 
                     hideInputControls()
@@ -1988,7 +2028,7 @@ fun XServerScreen(
                             ui.areControlsVisible = false
                         }
                     }
-                    tryCapturePointer()
+                    tryCapturePointer(isMouseMotion(it.event.isFromSource(InputDevice.SOURCE_MOUSE), it.event.actionMasked))
                 }
             }
             val event = it.event
@@ -2143,13 +2183,24 @@ fun XServerScreen(
     }
 
     val isPortrait = container.isPortraitMode
+    // No Android pointer over the game while the game view draws its own cursor (see gameViewDrawsCursor). Read from
+    // Compose state so a touchscreen-mode toggle or a gesture-setting change updates it at once.
+    val hiddenPointerIcon = remember(context) {
+        PointerIcon(android.view.PointerIcon.getSystemIcon(context, android.view.PointerIcon.TYPE_NULL))
+    }
+    val gameViewPointerIcon = if (gameViewDrawsCursor(
+            disableMouseInput = container.isDisableMouseInput,
+            touchscreenMode = ui.isTouchscreenModeActive,
+            showCursorInTouchscreenMode = ui.currentGestureConfig.showCursorInTouchscreenMode,
+        )
+    ) hiddenPointerIcon else PointerIcon.Default
     // var launchedView by rememberSaveable { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxSize()) {
         key(isPortrait) {
         AndroidView(
         modifier = Modifier
             .fillMaxSize()
-            .pointerHoverIcon(PointerIcon.Default)
+            .pointerHoverIcon(gameViewPointerIcon)
             .pointerInteropFilter { event ->
                 val hud = ui.performanceHudView
                 if (hud != null) {
