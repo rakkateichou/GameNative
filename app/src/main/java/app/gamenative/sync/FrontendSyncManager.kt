@@ -74,6 +74,7 @@ object FrontendSyncManager {
 
     private val onInstallStatusChanged: (AndroidEvent.LibraryInstallStatusChanged) -> Unit = { event ->
         scope.launch {
+            if (event.source == GameSource.STEAM && RetroStore.connected(appContext)) RetroStore.changed(appContext)
             syncGame(event.appId, event.source)
         }
     }

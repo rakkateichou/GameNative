@@ -1,5 +1,10 @@
 package app.gamenative.ui.screen.library
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import app.gamenative.ui.component.dialog.state.GameManagerDialogState
+import app.gamenative.ui.screen.library.appscreen.SteamAppScreen
+import app.gamenative.sync.RetroStore
 import app.gamenative.service.store.StoreAdapters
 import app.gamenative.service.store.StoreGames
 import android.content.Context
@@ -433,6 +438,28 @@ private fun LibraryScreenContent(
     var wasOptionsPanelOpen by remember { mutableStateOf(false) }
     // Keep a stable reference to the selected item so detail view doesn't disappear during list refresh/pagination.
     var selectedLibraryItem by remember { mutableStateOf<LibraryItem?>(null) }
+    val requestedInstall by RetroStore.pendingInstall.collectAsStateWithLifecycle()
+    LaunchedEffect(requestedInstall, isSteamConnected) {
+        val id = requestedInstall ?: return@LaunchedEffect
+        if (!isSteamConnected) return@LaunchedEffect
+        val item = withContext(Dispatchers.IO) {
+            RetroStore.games(context, id).use { games ->
+                if (games.moveToFirst()) LibraryItem(appId = "STEAM_$id", name = games.getString(1),
+                    isInstalled = games.getInt(2) != 0) else null
+            }
+        }
+        if (!RetroStore.pendingInstall.compareAndSet(id, null)) return@LaunchedEffect
+        if (item == null) {
+            SnackbarManager.show(context.getString(R.string.steam_library_unavailable))
+        } else {
+            selectedAppId = item.appId
+            selectedLibraryItem = item
+            if (!item.isInstalled && SteamService.getAppDownloadInfo(id) == null) {
+                SteamAppScreen.showGameManagerDialog(id,
+                    GameManagerDialogState(visible = true))
+            }
+        }
+    }
     val favorites by FavoritesManager.favorites.collectAsStateWithLifecycle()
     val favoritesLoaded by FavoritesManager.loaded.collectAsStateWithLifecycle()
     val filterFabExpanded by remember(currentPaneType, listState, carouselListState) {

@@ -44,6 +44,9 @@
         </intent>
     </queries>
 
+    <permission android:name="app.gamenative.permission.STEAM_LIBRARY_EVENTS" android:protectionLevel="signature" />
+    <uses-permission android:name="app.gamenative.permission.STEAM_LIBRARY_EVENTS" />
+
     <application
         android:name=".PluviaApp"
         android:usesCleartextTraffic="true"
@@ -102,6 +105,7 @@
             </intent-filter>
             <intent-filter>
                 <action android:name="app.gamenative.LAUNCH_GAME" />
+                <action android:name="app.gamenative.INSTALL_STEAM_GAME" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <intent-filter>
@@ -264,6 +268,9 @@
             android:exported="false" />
 
         <!-- FileProvider for secure file sharing (for APK installation) -->
+        <activity android:name=".sync.SteamLibraryAccessActivity" android:exported="true" android:theme="@android:style/Theme.Material.Dialog.Alert" />
+        <provider android:name=".sync.SteamLibraryProvider" android:authorities="${applicationId}.steam-library"
+            android:exported="false" android:grantUriPermissions="true" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

@@ -1,5 +1,6 @@
 package app.gamenative
 
+import app.gamenative.sync.RetroStore
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ComponentCallbacks2
@@ -372,6 +373,11 @@ class MainActivity : ComponentActivity() {
             } else if (token.isNotEmpty()) {
                 Timber.w("[IntentLaunch]: Rejecting discord-linked token with mismatched state")
             }
+            return
+        }
+        if (intent.action == RetroStore.installAction) {
+            setIntent(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN))
+            RetroStore.pendingInstall.value = intent.getIntExtra("app_id", 0).takeIf { it > 0 }
             return
         }
         if (intent.action == ACTION_OPEN_SUPPORT) {

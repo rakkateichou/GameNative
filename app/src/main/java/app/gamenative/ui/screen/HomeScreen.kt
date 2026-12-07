@@ -1,5 +1,7 @@
 package app.gamenative.ui.screen
 
+import androidx.compose.runtime.LaunchedEffect
+import app.gamenative.sync.RetroStore
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
@@ -40,6 +42,11 @@ fun HomeScreen(
     isSteamConnected: Boolean = false,
 ) {
     val homeState by viewModel.homeState.collectAsStateWithLifecycle()
+
+    val requested by RetroStore.pendingInstall.collectAsStateWithLifecycle()
+    LaunchedEffect(requested) {
+        if (requested != null) viewModel.onDestination(HomeDestination.Library)
+    }
 
     // Pressing back while logged in, confirm we want to close the app.
     BackHandler {

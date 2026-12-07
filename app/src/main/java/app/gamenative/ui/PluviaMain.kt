@@ -1,5 +1,6 @@
 package app.gamenative.ui
 
+import app.gamenative.sync.RetroStore
 import app.gamenative.service.store.StoreLaunchPrep
 import app.gamenative.service.store.StoreGames
 import android.content.Context
@@ -1061,6 +1062,14 @@ fun PluviaMain(
                 }
                 navController.navigateFromLoginIfNeeded(targetRoute, "ResumeSession")
             }
+        }
+    }
+
+    val requestedInstall by RetroStore.pendingInstall.collectAsStateWithLifecycle()
+    LaunchedEffect(requestedInstall, state.currentScreen, state.isSteamConnected) {
+        if (requestedInstall != null && state.isSteamConnected && state.currentScreen != PluviaScreen.Home &&
+            state.currentScreen != PluviaScreen.XServer && navController.currentDestination != null) {
+            navController.navigate(PluviaScreen.Home.route + "?offline=false") { launchSingleTop = true }
         }
     }
 

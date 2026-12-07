@@ -61,6 +61,13 @@ interface SteamAppDao {
     @Update
     suspend fun update(app: SteamApp)
 
+    @Query("SELECT app.id AS appId, app.name, coalesce(info.is_downloaded, 0) AS installed " +
+        "FROM steam_app app LEFT JOIN app_info info ON info.id = app.id " + OWNED_APPS_WHERE +
+        "AND app.type IN (1, 8) AND app.name != '' AND (:appId = 0 OR app.id = :appId) " +
+        "AND (',' || trim(app.owner_account_id, '[]') || ',') LIKE ('%,' || :account || ',%') ORDER BY app.id")
+    fun frontendGames(account: Int, appId: Int, invalidPkgId: Int = INVALID_PKG_ID,
+                      includeExpired: Int = 0): android.database.Cursor
+
     // observe change count — triggers re-load without pulling all blobs into one CursorWindow
     @Query(
         "SELECT COUNT(*) FROM steam_app AS app " + OWNED_APPS_WHERE,
