@@ -34,7 +34,7 @@ object RetroStore {
     }
 
     fun games(context: Context, appId: Int = 0): Cursor {
-        if (!connected(context)) return MatrixCursor(arrayOf("appId", "name", "installed"))
+        if (!connected(context)) return MatrixCursor(arrayOf("appId", "name", "installed", "releaseYear"))
         val dao = EntryPointAccessors.fromApplication(context.applicationContext,
             FrontendSyncManager.FrontendSyncEntryPoint::class.java).steamAppDao()
         return dao.frontendGames(PrefManager.steamUserAccountId, appId)

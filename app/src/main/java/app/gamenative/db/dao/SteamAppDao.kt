@@ -61,7 +61,9 @@ interface SteamAppDao {
     @Update
     suspend fun update(app: SteamApp)
 
-    @Query("SELECT app.id AS appId, app.name, coalesce(info.is_downloaded, 0) AS installed " +
+    @Query("SELECT app.id AS appId, app.name, coalesce(info.is_downloaded, 0) AS installed, " +
+        "CASE WHEN app.release_date > 0 AND app.release_date <= CAST(strftime('%s', 'now') AS INTEGER) " +
+        "THEN CAST(strftime('%Y', app.release_date, 'unixepoch') AS INTEGER) END AS releaseYear " +
         "FROM steam_app app LEFT JOIN app_info info ON info.id = app.id " + OWNED_APPS_WHERE +
         "AND app.type IN (1, 8) AND app.name != '' AND (:appId = 0 OR app.id = :appId) " +
         "AND (',' || trim(app.owner_account_id, '[]') || ',') LIKE ('%,' || :account || ',%') ORDER BY app.id")

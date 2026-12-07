@@ -3240,7 +3240,7 @@
     <string name="settings_interface_frontend_sync_title">Frontend Sync</string>
     <string name="settings_interface_frontend_sync_subtitle">Auto-export installed games for game library frontends</string>
     <string name="steam_library_sharing">Steam library in Retro Store</string>
-    <string name="steam_library_consent">Share this account’s game titles, Steam app IDs and installation status with Retro Store on this device?</string>
+    <string name="steam_library_consent">Share this account’s game titles, release years, Steam app IDs and installation status with Retro Store on this device?</string>
     <string name="steam_library_share">Share library</string>
     <string name="steam_library_disconnect">Disconnect</string>
     <string name="steam_library_sign_in">Sign in to Steam in GameNative first.</string>
