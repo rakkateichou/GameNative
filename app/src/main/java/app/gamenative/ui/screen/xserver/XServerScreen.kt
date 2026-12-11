@@ -5926,7 +5926,7 @@ private fun exit(
     // The panel listener is session-wide, so both display types drop it here.
     releasePanelRefreshListener()
 
-    GameNativeDrm.nativeStop()
+    // Also stops the display daemon's session (GameNativeDrm.nativeStop), on every path that ends one.
     PluviaApp.shutdownEnvironment()
     EaLaunchSupport.stop()
 

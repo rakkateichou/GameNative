@@ -5,6 +5,7 @@ import android.os.Build
 import android.os.StrictMode
 import android.util.DisplayMetrics
 import android.view.Display
+import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,6 +14,7 @@ import app.gamenative.db.dao.AmazonGameDao
 import app.gamenative.db.dao.AppInfoDao
 import app.gamenative.db.dao.EpicGameDao
 import app.gamenative.db.dao.GOGGameDao
+import app.gamenative.display.GameNativeDrm
 import app.gamenative.display.GamescopeCommandQueue
 import app.gamenative.events.EventDispatcher
 import app.gamenative.mods.NexusAuthManager
@@ -301,6 +303,13 @@ class PluviaApp : SplitCompatApplication() {
         }
 
         /**
+         * Ends the Gamescope display daemon's session (a no-op when none runs). Tests swap it,
+         * as the daemon's native library isn't loaded on the JVM.
+         */
+        @VisibleForTesting
+        internal var stopDisplaySession: () -> Unit = { GameNativeDrm.nativeStop() }
+
+        /**
          * full environment teardown — shared by XServerScreen.exit() and
          * MainActivity.onDestroy fallback so both paths clean up identically
          */
@@ -309,6 +318,14 @@ class PluviaApp : SplitCompatApplication() {
             Timber.i("shutdownEnvironment: env=%s", env != null)
 
             // per-step catch so one failing teardown doesn't prevent the rest from running
+
+            // The display session goes first, as it always did in exit(). The app process outlives
+            // the session, and a daemon session left running is adopted by the next launch's
+            // nativeRetargetSurface, so that launch never starts its own and gamescope dies with
+            // "'(null)' is not a KMS device". A task cleared from Recents ends the session through
+            // MainActivity's onDestroy fallback, which never reaches exit().
+            runCatching { stopDisplaySession() }
+                .onFailure { Timber.e(it, "shutdownEnvironment: stopDisplaySession") }
             runCatching { achievementWatcher?.stop() }
                 .onFailure { Timber.e(it, "shutdownEnvironment: achievementWatcher.stop") }
             runCatching { steamHostAchievementPoller?.stop() }
