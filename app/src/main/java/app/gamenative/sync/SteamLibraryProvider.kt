@@ -69,7 +69,12 @@ class SteamLibraryAccessActivity : Activity() {
 }
 
 class SteamLibraryProvider : ContentProvider() {
-    override fun onCreate() = true
+    // A query from Retro Store can start the process: providers are published before PluviaApp.onCreate
+    // has run, so the first query would read preferences that nothing has initialised yet.
+    override fun onCreate(): Boolean {
+        PrefManager.init(requireNotNull(context))
+        return true
+    }
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?,
                        sortOrder: String?): Cursor {
         require(uri == RetroStore.library)
