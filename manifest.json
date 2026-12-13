@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-25",
+  "updatedAt": "2026-12-11",
   "items": {
     "driver": [
       {
@@ -948,6 +948,18 @@
         "name": "Proton 11.0-3 ARM64ec (1)",
         "url": "https://downloads.gamenative.app/proton-11.0-3-arm64ec-1.wcp",
         "variant": "bionic"
+      },
+      {
+        "id": "proton-11.0-3-x86_64-2",
+        "name": "Proton 11.0-3 x86-64 (2)",
+        "url": "https://downloads.gamenative.app/proton-11.0-3-x86_64-2.wcp",
+        "variant": "bionic"
+      },
+      {
+        "id": "proton-11.0-3-arm64ec-2",
+        "name": "Proton 11.0-3 ARM64ec (2)",
+        "url": "https://downloads.gamenative.app/proton-11.0-3-arm64ec-2.wcp",
+        "variant": "bionic"
       }
     ],
     "fexcore": [
@@ -1041,6 +1053,12 @@
       }
     ],
     "vkd3d": [
+      {
+        "id": "3.2-0",
+        "name": "VKD3D 3.2",
+        "url": "https://downloads.gamenative.app/dxwrapper/vkd3d-proton-3.2.wcp",
+        "variant": "bionic"
+      },
       {
         "id": "3.1-gn1-0",
         "name": "VKD3D 3.1",

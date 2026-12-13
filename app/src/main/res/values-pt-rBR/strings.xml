@@ -1677,6 +1677,7 @@
     <string name="steam_install_space_prompt">O aplicativo sendo instalado tem os seguintes requisitos de espaço. Deseja continuar?\n\n\tTamanho do download: %1$s\n\tTamanho no disco: %2$s\n\tEspaço disponível: %3$s</string>
     <string name="steam_install_space">Tamanho do download: %1$s\nTamanho no disco: %2$s\nEspaço disponível: %3$s</string>
     <string name="steam_installing_branch">Instalando o ramo \"%1$s\"</string>
+    <string name="steam_dlc_included_with_game">Incluído no jogo</string>
     <string name="steam_install_not_enough_space">O aplicativo sendo instalado precisa de %1$s de espaço, mas há apenas %2$s restante neste dispositivo</string>
     <string name="library_cancel_download_message">Tem certeza de que deseja cancelar o download do aplicativo?</string>
     <string name="steam_imagefs_download_install_title">Baixar &amp; instalar ImageFS</string>
@@ -1817,6 +1818,16 @@
     <string name="epic_settings_login_subtitle">Entre na sua conta Epic Games</string>
     <string name="epic_login_success_title">Login bem-sucedido</string>
     <string name="epic_login_cancel">Cancelar</string>
+    <string name="epic_terms_eula_title">Aceitar o contrato de licença da Epic</string>
+    <string name="epic_terms_eula_message">A Epic Games exige que você aceite o Contrato de Licença de Usuário Final antes de continuar.</string>
+    <string name="epic_terms_privacy_title">Aceitar a política de privacidade da Epic</string>
+    <string name="epic_terms_privacy_message">A Epic Games exige que você aceite a Política de Privacidade antes de continuar.</string>
+    <string name="epic_terms_read">Ler o documento</string>
+    <string name="epic_terms_accept">Aceitar</string>
+    <string name="epic_terms_website_title">Concluir no site da Epic</string>
+    <string name="epic_terms_website_message">A Epic Games precisa que você conclua uma etapa na sua conta antes de continuar. Abra o site da Epic, entre, siga as instruções e tente novamente.</string>
+    <string name="epic_terms_open_website">Abrir o site da Epic</string>
+    <string name="epic_agreement_message">A Epic Games exige que você aceite este contrato antes de jogar.</string>
     <string name="epic_settings_logout_title">Sair do Epic</string>
     <string name="epic_settings_logout_subtitle">Desconecte sua conta Epic Games</string>
     <string name="epic_logout_confirm_title">Sair do Epic Games?</string>
@@ -1943,7 +1954,10 @@
     <string name="optimize_profile_quality_description">Mantém o visual do jogo. Mais estável, com menos quadros se for preciso.</string>
     <string name="optimize_profile_power_description">Menos lentidão por calor e bateria mais duradoura</string>
     <string name="optimize_status_not_started">Ainda não começou</string>
-    <string name="optimize_status_measuring">Medindo sua próxima sessão</string>
+    <plurals name="optimize_status_measuring_play">
+        <item quantity="one">Medindo sua próxima sessão. Jogue por pelo menos %1$d minuto com o jogo rodando.</item>
+        <item quantity="other">Medindo sua próxima sessão. Jogue por pelo menos %1$d minutos com o jogo rodando.</item>
+    </plurals>
     <string name="optimize_status_tuning_next">Ajuste no seu próximo início</string>
     <string name="optimize_status_retry_next">Não foi possível aplicar a última alteração; tentando de novo na próxima inicialização</string>
     <string name="optimize_status_trying_settings">Testando ajustes de configuração</string>
@@ -1998,6 +2012,9 @@
     <string name="optimize_after_worse">Essa mudança piorou as coisas e foi desfeita</string>
     <string name="optimize_after_exhausted">Este é o máximo para %1$s neste dispositivo</string>
     <string name="optimize_after_no_rule">Ainda não há uma mudança segura para %1$s. Vamos verificar de novo mais tarde.</string>
+    <string name="optimize_no_rule_ask">Conte para a gente no Discord ou por e-mail e vamos dar uma olhada.</string>
+    <string name="optimize_tell_us_discord">Avise no Discord</string>
+    <string name="optimize_email_us">Envie um e-mail</string>
     <string name="optimize_keep_changes">Manter mudanças</string>
     <string name="optimize_undo_all">Desfazer tudo</string>
     <string name="optimize_after_done">%1$s está rodando do jeito que você pediu</string>
@@ -2015,8 +2032,8 @@
     <string name="optimize_continue">Retomar</string>
     <string name="optimize_keep_tuning">Continuar ajustando</string>
     <plurals name="optimize_trial_used">
-        <item quantity="one">Você usou seu %1$d jogo grátis. A assinatura inclui Otimizar para todos os jogos.</item>
-        <item quantity="other">Você usou seus %1$d jogos grátis. A assinatura inclui Otimizar para todos os jogos.</item>
+        <item quantity="one">Você usou seu %1$d jogo grátis. %2$s</item>
+        <item quantity="other">Você usou seus %1$d jogos grátis. %2$s</item>
     </plurals>
     <plurals name="optimize_trial_offer">
         <item quantity="one">Grátis para testar em %1$d jogo com uma conta</item>
@@ -3349,6 +3366,9 @@
     <string name="support_wait_title">Aguardando a resposta da Ajuda de AI</string>
     <string name="support_wait_text">Seu relatório foi enviado. Avisaremos quando a resposta estiver pronta.</string>
     <string name="support_wait_stop">Parar</string>
+    <string name="save_upload_waiting">Aguardando conexão para enviar seu save</string>
+    <string name="save_upload_uploading">Enviando seu save</string>
+    <string name="save_upload_cancel">Cancelar envio</string>
     <string name="support_reply_ready_tap">Toque para ler.</string>
     <string name="support_notify_me">Avise-me quando a resposta chegar</string>
     <string name="support_files_listing">Lista da pasta: %1$s</string>
@@ -3419,12 +3439,11 @@
     <string name="graphics_section_frame_gen">Geração de quadros</string>
     <string name="graphics_section_advanced">Avançado</string>
     <string name="neuralscale_backend_off">Desativado</string>
+    <string name="neuralscale_backend_auto">Automático</string>
     <string name="neuralscale_backend_fsr3">FSR 3.1 (GPU)</string>
-    <string name="neuralscale_backend_xess3">XeSS 3.0 (GPU)</string>
     <string name="neuralscale_backend_sgsr2">SGSR 2 (GPU)</string>
     <string name="neuralscale_backend_gpu_lite">FSR 4.1 Lite (GPU)</string>
     <string name="neuralscale_backend_gpu_full">FSR 4.1 Full (GPU)</string>
-    <string name="neuralscale_backend_npu_40">FSR 4.0 (NPU)</string>
     <string name="neuralscale_backend_npu">FSR 4.1 Lite (NPU)</string>
     <string name="neuralscale_backend_npu_full">FSR 4.1 Full (NPU)</string>
     <string name="neuralscale_npu_unavailable">Este dispositivo não consegue acessar um nó de computação Hexagon, então as opções de NPU ficam ocultas.</string>
@@ -3444,7 +3463,10 @@
     <string name="neuralscale_power_turbo">Turbo</string>
     <string name="neuralscale_power_balanced">Equilibrado</string>
     <string name="neuralscale_power_low">Baixo</string>
+    <string name="neuralscale_power_burst">Burst (benchmark)</string>
     <string name="neuralscale_ultraperf">Desempenho ultra (3x)</string>
+    <string name="neuralscale_anti_throttle">Resfriar se quente</string>
+    <string name="neuralscale_anti_throttle_description">Somente em Automático e com limite de FPS: reduz o upscaler antes que o aparelho limite o desempenho e sobe de novo após esfriar.</string>
     <string name="neuralscale_tab_title">Upscaler</string>
     <string name="neuralscale_next_launch">Aplicado no próximo início</string>
     <string name="neuralscale_status">Status</string>
@@ -3456,4 +3478,11 @@
     <string name="neuralscale_status_dispatches">Envios</string>
     <string name="neuralscale_status_reason">Estado</string>
     <string name="neuralscale_status_idle">Ocioso</string>
+    <string name="base_game_title">Jogo base necessário</string>
+    <string name="base_game_not_installed_message">%1$s precisa que %2$s esteja instalado para funcionar.</string>
+    <string name="base_game_not_owned_message">%1$s precisa de %2$s, que não está na sua biblioteca Steam.</string>
+    <string name="base_game_install">Instalar %1$s</string>
+    <string name="base_game_launch_anyway">Iniciar mesmo assim</string>
+    <string name="base_game_unknown_name">o jogo base (app Steam %1$d)</string>
+    <string name="base_game_uninstall_dependents">%1$s é necessário para: %2$s. Eles não vão iniciar até você reinstalá-lo.</string>
 </resources>

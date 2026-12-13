@@ -16,6 +16,7 @@
     <string name="steam_install_space_prompt">Aplicația ce urmează să fie instalată are următoarele cerințe de spațiu. Vrei să continui?\n\n\tDimensiune descărcare: %1$s\n\tSpațiu pe disc: %2$s\n\tSpațiu disponibil: %3$s</string>
     <string name="steam_install_space">Dimensiune descărcare: %1$s\nSpațiu pe disc: %2$s\nSpațiu disponibil: %3$s</string>
     <string name="steam_installing_branch">Se instalează ramura \"%1$s\"</string>
+    <string name="steam_dlc_included_with_game">Inclus în joc</string>
     <string name="steam_install_not_enough_space">Aplicația necesită %1$s spațiu, dar pe dispozitiv sunt disponibile doar %2$s</string>
     <string name="library_cancel_download_message">Sigur vrei să anulezi descărcarea aplicației?</string>
     <string name="steam_imagefs_download_install_title">Descărcare &amp; Instalare ImageFS</string>
@@ -1912,6 +1913,16 @@
 	<string name="epic_settings_login_subtitle">Autentifică-te în contul tău Epic Games</string>
 	<string name="epic_login_success_title">Autentificare reușită</string>
 	<string name="epic_login_cancel">Anulează</string>
+	<string name="epic_terms_eula_title">Acceptă acordul de licență Epic</string>
+	<string name="epic_terms_eula_message">Epic Games îți cere să accepți Acordul de licență pentru utilizatorul final înainte de a continua.</string>
+	<string name="epic_terms_privacy_title">Acceptă politica de confidențialitate Epic</string>
+	<string name="epic_terms_privacy_message">Epic Games îți cere să accepți Politica de confidențialitate înainte de a continua.</string>
+	<string name="epic_terms_read">Citește documentul</string>
+	<string name="epic_terms_accept">Acceptă</string>
+	<string name="epic_terms_website_title">Finalizează pe site-ul Epic</string>
+	<string name="epic_terms_website_message">Epic Games îți cere să finalizezi un pas în contul tău înainte de a continua. Deschide site-ul Epic, conectează-te, urmează instrucțiunile, apoi încearcă din nou.</string>
+	<string name="epic_terms_open_website">Deschide site-ul Epic</string>
+	<string name="epic_agreement_message">Epic Games îți cere să accepți acest acord înainte de a juca.</string>
 	<string name="epic_settings_logout_title">Deconectare de la Epic</string>
 	<string name="epic_settings_logout_subtitle">Deconectează-te din contul tău Epic Games</string>
 	<string name="epic_logout_confirm_title">Te deconectezi de la Epic Games?</string>
@@ -2038,7 +2049,11 @@
     <string name="optimize_profile_quality_description">Păstrează aspectul jocului. Mai stabil, cu o rată de cadre mai mică dacă e nevoie.</string>
     <string name="optimize_profile_power_description">Mai puține încetiniri din cauza căldurii și baterie mai durabilă</string>
     <string name="optimize_status_not_started">Încă nu a început</string>
-    <string name="optimize_status_measuring">Se măsoară următoarea sesiune</string>
+    <plurals name="optimize_status_measuring_play">
+        <item quantity="one">Se măsoară următoarea sesiune. Joacă cel puțin %1$d minut după ce jocul pornește.</item>
+        <item quantity="few">Se măsoară următoarea sesiune. Joacă cel puțin %1$d minute după ce jocul pornește.</item>
+        <item quantity="other">Se măsoară următoarea sesiune. Joacă cel puțin %1$d de minute după ce jocul pornește.</item>
+    </plurals>
     <string name="optimize_status_tuning_next">Se ajustează la următoarea lansare</string>
     <string name="optimize_status_retry_next">Ultima modificare nu a putut fi aplicată; se reîncearcă la următoarea lansare</string>
     <string name="optimize_status_trying_settings">Se încearcă ajustări ale setărilor</string>
@@ -2094,6 +2109,9 @@
     <string name="optimize_after_worse">Modificarea a înrăutățit lucrurile și a fost anulată</string>
     <string name="optimize_after_exhausted">Acesta este maximul pentru %1$s pe acest dispozitiv</string>
     <string name="optimize_after_no_rule">Încă nu există o modificare sigură pentru %1$s. Vom verifica din nou mai târziu.</string>
+    <string name="optimize_no_rule_ask">Spune-ne pe Discord sau prin e-mail și ne uităm.</string>
+    <string name="optimize_tell_us_discord">Spune-ne pe Discord</string>
+    <string name="optimize_email_us">Trimite-ne un e-mail</string>
     <string name="optimize_keep_changes">Păstrează modificările</string>
     <string name="optimize_undo_all">Anulează tot</string>
     <string name="optimize_after_done">%1$s rulează așa cum ai cerut</string>
@@ -2111,9 +2129,9 @@
     <string name="optimize_continue">Reia</string>
     <string name="optimize_keep_tuning">Continuă reglarea</string>
     <plurals name="optimize_trial_used">
-        <item quantity="one">Ai folosit %1$d joc gratuit. Abonamentul include Optimizare pentru fiecare joc.</item>
-        <item quantity="few">Ai folosit cele %1$d jocuri gratuite. Abonamentul include Optimizare pentru fiecare joc.</item>
-        <item quantity="other">Ai folosit cele %1$d de jocuri gratuite. Abonamentul include Optimizare pentru fiecare joc.</item>
+        <item quantity="one">Ai folosit %1$d joc gratuit. %2$s</item>
+        <item quantity="few">Ai folosit cele %1$d jocuri gratuite. %2$s</item>
+        <item quantity="other">Ai folosit cele %1$d de jocuri gratuite. %2$s</item>
     </plurals>
     <plurals name="optimize_trial_offer">
         <item quantity="one">Gratuit de încercat pe %1$d joc cu un cont</item>
@@ -3509,6 +3527,9 @@
     <string name="support_wait_title">Se așteaptă răspunsul de la Ajutor AI</string>
     <string name="support_wait_text">Raportul tău a fost trimis. Te anunțăm când răspunsul este gata.</string>
     <string name="support_wait_stop">Oprește</string>
+    <string name="save_upload_waiting">Se așteaptă o conexiune pentru a încărca salvarea</string>
+    <string name="save_upload_uploading">Se încarcă salvarea</string>
+    <string name="save_upload_cancel">Anulează încărcarea</string>
     <string name="support_reply_ready_tap">Atinge pentru a-l citi.</string>
     <string name="support_notify_me">Anunță-mă când sosește răspunsul</string>
     <string name="support_files_listing">Lista folderului: %1$s</string>
@@ -3579,12 +3600,11 @@
     <string name="graphics_section_frame_gen">Generare de cadre</string>
     <string name="graphics_section_advanced">Avansat</string>
     <string name="neuralscale_backend_off">Oprit</string>
+    <string name="neuralscale_backend_auto">Automat</string>
     <string name="neuralscale_backend_fsr3">FSR 3.1 (GPU)</string>
-    <string name="neuralscale_backend_xess3">XeSS 3.0 (GPU)</string>
     <string name="neuralscale_backend_sgsr2">SGSR 2 (GPU)</string>
     <string name="neuralscale_backend_gpu_lite">FSR 4.1 Lite (GPU)</string>
     <string name="neuralscale_backend_gpu_full">FSR 4.1 Full (GPU)</string>
-    <string name="neuralscale_backend_npu_40">FSR 4.0 (NPU)</string>
     <string name="neuralscale_backend_npu">FSR 4.1 Lite (NPU)</string>
     <string name="neuralscale_backend_npu_full">FSR 4.1 Full (NPU)</string>
     <string name="neuralscale_npu_unavailable">Acest dispozitiv nu poate accesa un nod de calcul Hexagon, așa că opțiunile NPU sunt ascunse.</string>
@@ -3604,7 +3624,10 @@
     <string name="neuralscale_power_turbo">Turbo</string>
     <string name="neuralscale_power_balanced">Echilibrat</string>
     <string name="neuralscale_power_low">Scăzut</string>
+    <string name="neuralscale_power_burst">Burst (benchmark)</string>
     <string name="neuralscale_ultraperf">Performanță ultra (3x)</string>
+    <string name="neuralscale_anti_throttle">Răcire când e cald</string>
+    <string name="neuralscale_anti_throttle_description">Doar în Automat și cu un plafon de FPS: coboară upscalerul înainte ca dispozitivul să limiteze și urcă la loc după ce se răcește.</string>
     <string name="neuralscale_tab_title">Upscaler</string>
     <string name="neuralscale_next_launch">Se aplică la următoarea pornire</string>
     <string name="neuralscale_status">Stare</string>
@@ -3616,4 +3639,11 @@
     <string name="neuralscale_status_dispatches">Apeluri</string>
     <string name="neuralscale_status_reason">Stare</string>
     <string name="neuralscale_status_idle">Inactiv</string>
+    <string name="base_game_title">Este necesar jocul de bază</string>
+    <string name="base_game_not_installed_message">%1$s are nevoie ca %2$s să fie instalat pentru a rula.</string>
+    <string name="base_game_not_owned_message">%1$s are nevoie de %2$s, care nu este în biblioteca ta Steam.</string>
+    <string name="base_game_install">Instalează %1$s</string>
+    <string name="base_game_launch_anyway">Pornește oricum</string>
+    <string name="base_game_unknown_name">jocul de bază (aplicația Steam %1$d)</string>
+    <string name="base_game_uninstall_dependents">%1$s este necesar pentru: %2$s. Acestea nu vor porni până nu îl reinstalezi.</string>
 </resources>

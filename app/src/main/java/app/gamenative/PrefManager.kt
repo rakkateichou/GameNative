@@ -1070,6 +1070,10 @@ object PrefManager {
             setPref(REFRESH_TOKEN_ENC, bytes)
         }
 
+    // Signed-in checks run during composition, and reading the token itself is a Keystore call.
+    val hasRefreshToken: Boolean
+        get() = getPref(REFRESH_TOKEN_ENC, ByteArray(0)).isNotEmpty()
+
     // Special: Because null value.
     private val CLIENT_ID = longPreferencesKey("client_id")
     var clientId: Long?
@@ -1375,6 +1379,31 @@ object PrefManager {
             }
             pref[GAMENATIVE_REFRESH_TOKEN_ENC] = encryptedRefresh
         }
+    }
+
+    private val PENDING_CHECKOUTS_ENC = byteArrayPreferencesKey("pending_checkouts_enc")
+    val pendingCheckouts: String
+        get() {
+            val encryptedBytes = getPref(PENDING_CHECKOUTS_ENC, ByteArray(0))
+            return if (encryptedBytes.isEmpty()) "" else String(Crypto.decrypt(encryptedBytes))
+        }
+
+    suspend fun savePendingCheckouts(value: String) {
+        dataStore.edit { pref ->
+            if (value.isEmpty()) {
+                pref.remove(PENDING_CHECKOUTS_ENC)
+            } else {
+                pref[PENDING_CHECKOUTS_ENC] = Crypto.encrypt(value.toByteArray())
+            }
+        }
+    }
+
+    private val ANALYTICS_LAST_PLAN = stringPreferencesKey("analytics_last_plan")
+    val analyticsLastPlan: String
+        get() = getPref(ANALYTICS_LAST_PLAN, "")
+
+    suspend fun saveAnalyticsLastPlan(value: String) {
+        dataStore.edit { pref -> pref[ANALYTICS_LAST_PLAN] = value }
     }
 
     suspend fun clearGameNativeTokens() {

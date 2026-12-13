@@ -16,6 +16,7 @@
     <string name="steam_install_space_prompt">설치할 앱의 공간 요구사항은 다음과 같습니다. 계속하시겠습니까?\n\n\t다운로드 크기: %1$s\n\t디스크 사용량: %2$s\n\t사용 가능한 공간: %3$s</string>
     <string name="steam_install_space">다운로드 크기: %1$s\n디스크 사용량: %2$s\n사용 가능한 공간: %3$s</string>
     <string name="steam_installing_branch">\"%1$s\" 브랜치 설치 중</string>
+    <string name="steam_dlc_included_with_game">게임에 포함됨</string>
     <string name="steam_install_not_enough_space">설치할 앱에 %1$s의 공간이 필요하지만 이 기기에는 %2$s만 남아있습니다</string>
     <string name="library_cancel_download_message">앱 다운로드를 취소하시겠습니까?</string>
     <string name="steam_imagefs_download_install_title">ImageFS 다운로드 및 설치</string>
@@ -1932,6 +1933,16 @@
     <string name="epic_settings_login_subtitle">Epic Games 계정에 로그인</string>
     <string name="epic_login_success_title">로그인 성공</string>
     <string name="epic_login_cancel">취소</string>
+    <string name="epic_terms_eula_title">Epic 라이선스 계약 동의</string>
+    <string name="epic_terms_eula_message">계속하려면 Epic Games의 최종 사용자 라이선스 계약에 동의해야 합니다.</string>
+    <string name="epic_terms_privacy_title">Epic 개인정보 처리방침 동의</string>
+    <string name="epic_terms_privacy_message">계속하려면 Epic Games의 개인정보 처리방침에 동의해야 합니다.</string>
+    <string name="epic_terms_read">문서 읽기</string>
+    <string name="epic_terms_accept">동의</string>
+    <string name="epic_terms_website_title">Epic 웹사이트에서 완료</string>
+    <string name="epic_terms_website_message">계속하려면 계정에서 필요한 단계를 완료해야 합니다. Epic 웹사이트를 열어 로그인하고 안내를 따른 다음 다시 시도하세요.</string>
+    <string name="epic_terms_open_website">Epic 웹사이트 열기</string>
+    <string name="epic_agreement_message">플레이하기 전에 Epic Games의 이 계약에 동의해야 합니다.</string>
     <string name="epic_settings_logout_title">Epic 로그아웃</string>
     <string name="epic_settings_logout_subtitle">Epic Games 계정에서 로그아웃</string>
     <string name="epic_logout_confirm_title">Epic Games에서 로그아웃하시겠습니까?</string>
@@ -2034,7 +2045,9 @@
     <string name="optimize_profile_quality_description">게임의 그래픽은 그대로 유지합니다. 필요하면 프레임 속도를 낮춰 더 안정적으로 실행합니다.</string>
     <string name="optimize_profile_power_description">발열로 인한 느려짐 감소 및 배터리 사용 시간 증가</string>
     <string name="optimize_status_not_started">아직 시작하지 않음</string>
-    <string name="optimize_status_measuring">다음 세션을 측정하는 중</string>
+    <plurals name="optimize_status_measuring_play">
+        <item quantity="other">다음 세션을 측정하는 중입니다. 게임이 실행된 후 최소 %1$d분 동안 플레이하세요.</item>
+    </plurals>
     <string name="optimize_status_tuning_next">다음 실행 때 조정합니다</string>
     <string name="optimize_status_retry_next">마지막 변경 사항을 적용하지 못했습니다. 다음 실행 시 다시 시도합니다</string>
     <string name="optimize_status_trying_settings">설정 조정을 시험하는 중</string>
@@ -2088,6 +2101,9 @@
     <string name="optimize_after_worse">그 변경으로 더 나빠져서 되돌렸습니다</string>
     <string name="optimize_after_exhausted">이 기기에서 %1$s은(는) 여기까지입니다</string>
     <string name="optimize_after_no_rule">%1$s에 적용할 안전한 변경이 아직 없습니다. 나중에 다시 확인합니다.</string>
+    <string name="optimize_no_rule_ask">Discord나 이메일로 알려 주시면 확인해 보겠습니다.</string>
+    <string name="optimize_tell_us_discord">Discord에서 알리기</string>
+    <string name="optimize_email_us">이메일로 알리기</string>
     <string name="optimize_keep_changes">변경 사항 유지</string>
     <string name="optimize_undo_all">모두 되돌리기</string>
     <string name="optimize_after_done">%1$s이(가) 원하는 대로 실행되고 있습니다</string>
@@ -2105,7 +2121,7 @@
     <string name="optimize_continue">계속</string>
     <string name="optimize_keep_tuning">계속 조정</string>
     <plurals name="optimize_trial_used">
-        <item quantity="other">무료 게임 %1$d개를 모두 사용했습니다. 멤버십에는 모든 게임의 최적화가 포함됩니다.</item>
+        <item quantity="other">무료 게임 %1$d개를 모두 사용했습니다. %2$s</item>
     </plurals>
     <plurals name="optimize_trial_offer">
         <item quantity="other">계정이 있으면 게임 %1$d개까지 무료로 사용해 볼 수 있습니다</item>
@@ -3448,6 +3464,9 @@
     <string name="support_wait_title">AI 도움말 답변을 기다리는 중</string>
     <string name="support_wait_text">보고서를 보냈습니다. 답변이 준비되면 알려 드립니다.</string>
     <string name="support_wait_stop">중지</string>
+    <string name="save_upload_waiting">세이브를 업로드하기 위해 연결을 기다리는 중</string>
+    <string name="save_upload_uploading">세이브 업로드 중</string>
+    <string name="save_upload_cancel">업로드 취소</string>
     <string name="support_reply_ready_tap">탭하여 읽기.</string>
     <string name="support_notify_me">답변이 도착하면 알림 받기</string>
     <string name="support_files_listing">폴더 목록: %1$s</string>
@@ -3518,12 +3537,11 @@
     <string name="graphics_section_frame_gen">프레임 생성</string>
     <string name="graphics_section_advanced">고급</string>
     <string name="neuralscale_backend_off">끔</string>
+    <string name="neuralscale_backend_auto">자동</string>
     <string name="neuralscale_backend_fsr3">FSR 3.1 (GPU)</string>
-    <string name="neuralscale_backend_xess3">XeSS 3.0 (GPU)</string>
     <string name="neuralscale_backend_sgsr2">SGSR 2 (GPU)</string>
     <string name="neuralscale_backend_gpu_lite">FSR 4.1 Lite (GPU)</string>
     <string name="neuralscale_backend_gpu_full">FSR 4.1 Full (GPU)</string>
-    <string name="neuralscale_backend_npu_40">FSR 4.0 (NPU)</string>
     <string name="neuralscale_backend_npu">FSR 4.1 Lite (NPU)</string>
     <string name="neuralscale_backend_npu_full">FSR 4.1 Full (NPU)</string>
     <string name="neuralscale_npu_unavailable">이 기기는 Hexagon 컴퓨트 노드에 접근할 수 없어 NPU 옵션이 숨겨집니다.</string>
@@ -3543,7 +3561,10 @@
     <string name="neuralscale_power_turbo">터보</string>
     <string name="neuralscale_power_balanced">균형</string>
     <string name="neuralscale_power_low">낮음</string>
+    <string name="neuralscale_power_burst">버스트 (벤치마크)</string>
     <string name="neuralscale_ultraperf">울트라 성능 (3x)</string>
+    <string name="neuralscale_anti_throttle">뜼거우면 냉각</string>
+    <string name="neuralscale_anti_throttle_description">자동 모드이며 FPS 제한이 있을 때만: 기기가 스로틀링하기 전에 업스케일러를 낮추고, 식으면 다시 올립니다.</string>
     <string name="neuralscale_tab_title">업스케일러</string>
     <string name="neuralscale_next_launch">다음 실행 시 적용</string>
     <string name="neuralscale_status">상태</string>
@@ -3555,4 +3576,11 @@
     <string name="neuralscale_status_dispatches">디스패치 수</string>
     <string name="neuralscale_status_reason">상태</string>
     <string name="neuralscale_status_idle">대기</string>
+    <string name="base_game_title">기본 게임 필요</string>
+    <string name="base_game_not_installed_message">%1$s을(를) 실행하려면 %2$s이(가) 설치되어 있어야 합니다.</string>
+    <string name="base_game_not_owned_message">%1$s에는 %2$s이(가) 필요하지만 Steam 라이브러리에 없습니다.</string>
+    <string name="base_game_install">%1$s 설치</string>
+    <string name="base_game_launch_anyway">그래도 실행</string>
+    <string name="base_game_unknown_name">기본 게임(Steam 앱 %1$d)</string>
+    <string name="base_game_uninstall_dependents">%1$s은(는) 다음 항목에 필요합니다: %2$s. 다시 설치할 때까지 실행되지 않습니다.</string>
 </resources>

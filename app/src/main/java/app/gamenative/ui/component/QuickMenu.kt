@@ -689,9 +689,6 @@ fun QuickMenu(
                 delay(1000)
             }
         }
-        LaunchedEffect(isVisible, selectedTab) {
-            if (isVisible && selectedTab == QuickMenuTab.INVITE) inviteMenu.keepGameRunningWhileShown()
-        }
     }
     val powerItemFocusRequester = remember { FocusRequester() }
     val gamescopeScrollState = rememberScrollState()
@@ -711,6 +708,21 @@ fun QuickMenu(
     LaunchedEffect(visibleState.currentState, visibleState.isIdle) {
         if (visibleState.isIdle) {
             onAnimationComplete(visibleState.currentState)
+        }
+    }
+
+    if (inviteMenu != null) {
+        val menuClosed = !isVisible && visibleState.isIdle && !visibleState.currentState
+        LaunchedEffect(isVisible, menuClosed, selectedTab) {
+            when {
+                menuClosed -> if (inviteMenu.onMenuClosed() && selectedTab == QuickMenuTab.INVITE) {
+                    selectedTab = QuickMenuTab.HUD
+                    PrefManager.quickMenuLastTab = selectedTab
+                }
+                !isVisible -> Unit
+                selectedTab == QuickMenuTab.INVITE -> inviteMenu.keepGameRunningWhileShown()
+                else -> inviteMenu.suspendAfterLeavingTab()
+            }
         }
     }
 
@@ -857,7 +869,6 @@ fun QuickMenu(
                 // Gamescope is narrower than PowerControl but wide enough for the
                 // Scaling Filter's six tick labels to sit unclipped under their stops.
                 QuickMenuTab.GAMESCOPE -> adaptivePanelWidth(500.dp, 0.9f)
-                QuickMenuTab.NEURALSCALE -> adaptivePanelWidth(500.dp, 0.9f)
                 else -> adaptivePanelWidth(400.dp)
             }
 

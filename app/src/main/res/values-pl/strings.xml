@@ -16,6 +16,7 @@
     <string name="steam_install_space_prompt">Instalowana aplikacja ma następujące wymagania dotyczące miejsca. Czy chcesz kontynuować?\n\n\tRozmiar pobierania: %1$s\n\tRozmiar na dysku: %2$s\n\tDostępne miejsce: %3$s</string>
     <string name="steam_install_space">Rozmiar pobierania: %1$s\nRozmiar na dysku: %2$s\nDostępne miejsce: %3$s</string>
     <string name="steam_installing_branch">Instalowanie gałęzi \"%1$s\"</string>
+    <string name="steam_dlc_included_with_game">Zawarte w grze</string>
     <string name="steam_install_not_enough_space">Instalowana aplikacja wymaga %1$s miejsca, ale na tym urządzeniu pozostało tylko %2$s</string>
     <string name="library_cancel_download_message">Czy na pewno chcesz anulować pobieranie aplikacji?</string>
     <string name="steam_imagefs_download_install_title">Pobierz i zainstaluj ImageFS</string>
@@ -1961,6 +1962,16 @@
     <string name="epic_settings_login_subtitle">Zaloguj się do swojego konta Epic Games</string>
     <string name="epic_login_success_title">Logowanie udane</string>
     <string name="epic_login_cancel">Anuluj</string>
+    <string name="epic_terms_eula_title">Zaakceptuj umowę licencyjną Epic</string>
+    <string name="epic_terms_eula_message">Epic Games wymaga zaakceptowania Umowy licencyjnej użytkownika końcowego, zanim przejdziesz dalej.</string>
+    <string name="epic_terms_privacy_title">Zaakceptuj politykę prywatności Epic</string>
+    <string name="epic_terms_privacy_message">Epic Games wymaga zaakceptowania Polityki prywatności, zanim przejdziesz dalej.</string>
+    <string name="epic_terms_read">Przeczytaj dokument</string>
+    <string name="epic_terms_accept">Akceptuj</string>
+    <string name="epic_terms_website_title">Dokończ na stronie Epic</string>
+    <string name="epic_terms_website_message">Epic Games wymaga wykonania kroku na Twoim koncie, zanim przejdziesz dalej. Otwórz stronę Epic, zaloguj się, postępuj zgodnie z instrukcjami i spróbuj ponownie.</string>
+    <string name="epic_terms_open_website">Otwórz stronę Epic</string>
+    <string name="epic_agreement_message">Epic Games wymaga zaakceptowania tej umowy przed rozpoczęciem gry.</string>
     <string name="epic_settings_logout_title">Wyloguj</string>
     <string name="epic_settings_logout_subtitle">Wyloguj się z konta Epic Games</string>
     <string name="epic_logout_confirm_title">Wylogować z Epic Games?</string>
@@ -2079,7 +2090,12 @@
     <string name="optimize_profile_quality_description">Zachowuje wygląd gry. Stabilniej, w razie potrzeby przy niższej liczbie klatek.</string>
     <string name="optimize_profile_power_description">Mniej spowolnień z powodu temperatury i dłuższa praca baterii</string>
     <string name="optimize_status_not_started">Jeszcze nie rozpoczęto</string>
-    <string name="optimize_status_measuring">Mierzenie następnej sesji</string>
+    <plurals name="optimize_status_measuring_play">
+        <item quantity="one">Mierzenie następnej sesji. Graj co najmniej %1$d minutę po uruchomieniu gry.</item>
+        <item quantity="few">Mierzenie następnej sesji. Graj co najmniej %1$d minuty po uruchomieniu gry.</item>
+        <item quantity="many">Mierzenie następnej sesji. Graj co najmniej %1$d minut po uruchomieniu gry.</item>
+        <item quantity="other">Mierzenie następnej sesji. Graj co najmniej %1$d minuty po uruchomieniu gry.</item>
+    </plurals>
     <string name="optimize_status_tuning_next">Dostrajanie przy następnym uruchomieniu</string>
     <string name="optimize_status_retry_next">Nie udało się zastosować ostatniej zmiany; ponowna próba przy następnym uruchomieniu</string>
     <string name="optimize_status_trying_settings">Testujemy poprawki ustawień</string>
@@ -2136,6 +2152,9 @@
     <string name="optimize_after_worse">Ta zmiana pogorszyła sytuację i została cofnięta</string>
     <string name="optimize_after_exhausted">To maksimum dla %1$s na tym urządzeniu</string>
     <string name="optimize_after_no_rule">Brak jeszcze bezpiecznej zmiany dla %1$s. Sprawdzimy ponownie później.</string>
+    <string name="optimize_no_rule_ask">Daj nam znać na Discordzie lub mailowo, a przyjrzymy się temu.</string>
+    <string name="optimize_tell_us_discord">Napisz na Discordzie</string>
+    <string name="optimize_email_us">Napisz e-mail</string>
     <string name="optimize_keep_changes">Zachowaj zmiany</string>
     <string name="optimize_undo_all">Cofnij wszystko</string>
     <string name="optimize_after_done">Gra %1$s działa tak, jak chciałeś</string>
@@ -2153,10 +2172,10 @@
     <string name="optimize_continue">Wznów</string>
     <string name="optimize_keep_tuning">Dostrajaj dalej</string>
     <plurals name="optimize_trial_used">
-        <item quantity="one">Wykorzystano wszystkie darmowe gry (%1$d). Członkostwo obejmuje Optymalizację dla każdej gry.</item>
-        <item quantity="few">Wykorzystano wszystkie darmowe gry (%1$d). Członkostwo obejmuje Optymalizację dla każdej gry.</item>
-        <item quantity="many">Wykorzystano wszystkie darmowe gry (%1$d). Członkostwo obejmuje Optymalizację dla każdej gry.</item>
-        <item quantity="other">Wykorzystano wszystkie darmowe gry (%1$d). Członkostwo obejmuje Optymalizację dla każdej gry.</item>
+        <item quantity="one">Wykorzystano wszystkie darmowe gry (%1$d). %2$s</item>
+        <item quantity="few">Wykorzystano wszystkie darmowe gry (%1$d). %2$s</item>
+        <item quantity="many">Wykorzystano wszystkie darmowe gry (%1$d). %2$s</item>
+        <item quantity="other">Wykorzystano wszystkie darmowe gry (%1$d). %2$s</item>
     </plurals>
     <plurals name="optimize_trial_offer">
         <item quantity="one">Wypróbuj za darmo na %1$d grze z kontem</item>
@@ -3535,6 +3554,9 @@
     <string name="support_wait_title">Oczekiwanie na odpowiedź Pomocy AI</string>
     <string name="support_wait_text">Raport został wysłany. Powiadomimy Cię, gdy odpowiedź będzie gotowa.</string>
     <string name="support_wait_stop">Zatrzymaj</string>
+    <string name="save_upload_waiting">Oczekiwanie na połączenie, aby przesłać zapis gry</string>
+    <string name="save_upload_uploading">Przesyłanie zapisu gry</string>
+    <string name="save_upload_cancel">Anuluj przesyłanie</string>
     <string name="support_reply_ready_tap">Dotknij, aby przeczytać.</string>
     <string name="support_notify_me">Powiadom mnie, gdy przyjdzie odpowiedź</string>
     <string name="support_files_listing">Lista folderu: %1$s</string>
@@ -3605,12 +3627,11 @@
     <string name="graphics_section_frame_gen">Generowanie klatek</string>
     <string name="graphics_section_advanced">Zaawansowane</string>
     <string name="neuralscale_backend_off">Wyłączone</string>
+    <string name="neuralscale_backend_auto">Automatycznie</string>
     <string name="neuralscale_backend_fsr3">FSR 3.1 (GPU)</string>
-    <string name="neuralscale_backend_xess3">XeSS 3.0 (GPU)</string>
     <string name="neuralscale_backend_sgsr2">SGSR 2 (GPU)</string>
     <string name="neuralscale_backend_gpu_lite">FSR 4.1 Lite (GPU)</string>
     <string name="neuralscale_backend_gpu_full">FSR 4.1 Full (GPU)</string>
-    <string name="neuralscale_backend_npu_40">FSR 4.0 (NPU)</string>
     <string name="neuralscale_backend_npu">FSR 4.1 Lite (NPU)</string>
     <string name="neuralscale_backend_npu_full">FSR 4.1 Full (NPU)</string>
     <string name="neuralscale_npu_unavailable">To urządzenie nie może połączyć się z węzłem obliczeniowym Hexagon, więc opcje NPU są ukryte.</string>
@@ -3630,7 +3651,10 @@
     <string name="neuralscale_power_turbo">Turbo</string>
     <string name="neuralscale_power_balanced">Zbalansowany</string>
     <string name="neuralscale_power_low">Niski</string>
+    <string name="neuralscale_power_burst">Burst (benchmark)</string>
     <string name="neuralscale_ultraperf">Ultra wydajność (3x)</string>
+    <string name="neuralscale_anti_throttle">Chłodzenie gdy gorąco</string>
+    <string name="neuralscale_anti_throttle_description">Tylko w trybie Automatycznym i przy ustawionym limicie FPS: obniża upscaler, zanim urządzenie zacznie dławić, i wraca po ostygnięciu.</string>
     <string name="neuralscale_tab_title">Skaler</string>
     <string name="neuralscale_next_launch">Zastosowane przy następnym uruchomieniu</string>
     <string name="neuralscale_status">Stan</string>
@@ -3642,4 +3666,11 @@
     <string name="neuralscale_status_dispatches">Wywołania</string>
     <string name="neuralscale_status_reason">Stan</string>
     <string name="neuralscale_status_idle">Bezczynny</string>
+    <string name="base_game_title">Wymagana gra podstawowa</string>
+    <string name="base_game_not_installed_message">%1$s wymaga zainstalowanej gry %2$s.</string>
+    <string name="base_game_not_owned_message">%1$s wymaga gry %2$s, której nie ma w Twojej bibliotece Steam.</string>
+    <string name="base_game_install">Zainstaluj %1$s</string>
+    <string name="base_game_launch_anyway">Uruchom mimo to</string>
+    <string name="base_game_unknown_name">gra podstawowa (aplikacja Steam %1$d)</string>
+    <string name="base_game_uninstall_dependents">%1$s jest potrzebna dla: %2$s. Nie uruchomią się, dopóki nie zainstalujesz jej ponownie.</string>
 </resources>

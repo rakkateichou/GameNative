@@ -541,13 +541,12 @@ public class BionicProgramLauncherComponent extends GuestProgramLauncherComponen
         }
 
         FossilizeManager.applyLaunchEnv(context, container, envVars);
-        if (NeuralscaleSettings.enabled(container)) {
-            NeuralscaleSettings.apply(
-                    container,
-                    context.getFilesDir(),
-                    envVars,
-                    context.getApplicationInfo().nativeLibraryDir);
-        }
+        NeuralscaleSettings.apply(
+                container,
+                context.getFilesDir(),
+                envVars,
+                context.getApplicationInfo().nativeLibraryDir,
+                context);
 
         try {
             ContainerOverlay.applyBionicLaunchEnv(context, container, envVars);

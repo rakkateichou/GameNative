@@ -17,6 +17,7 @@
     <string name="steam_install_space_prompt">Yüklenecek uygulamanın alan gereksinimleri şöyle. Devam etmek istiyor musunuz?\n\n\tİndirme boyutu: %1$s\n\tDiskteki boyut: %2$s\n\tKullanılabilir alan: %3$s</string>
     <string name="steam_install_space">İndirme boyutu: %1$s\nDiskteki boyut: %2$s\nKullanılabilir alan: %3$s</string>
     <string name="steam_installing_branch">\"%1$s\" dalı yükleniyor</string>
+    <string name="steam_dlc_included_with_game">Oyuna dahil</string>
     <string name="steam_install_not_enough_space">Yüklenecek uygulamanın %1$s alana ihtiyacı var, ancak bu cihazda yalnızca %2$s boş alan var</string>
     <string name="library_cancel_download_message">Uygulamanın indirilmesini iptal etmek istediğinize emin misiniz?</string>
     <string name="steam_imagefs_download_install_title">ImageFS indir ve yükle</string>
@@ -2035,6 +2036,16 @@
     <string name="epic_settings_login_subtitle">Epic Games hesabınıza oturum açın</string>
     <string name="epic_login_success_title">Giriş başarılı</string>
     <string name="epic_login_cancel">İptal</string>
+    <string name="epic_terms_eula_title">Epic lisans sözleşmesini kabul et</string>
+    <string name="epic_terms_eula_message">Devam edebilmek için Epic Games Son Kullanıcı Lisans Sözleşmesi\'ni kabul etmen gerekiyor.</string>
+    <string name="epic_terms_privacy_title">Epic gizlilik politikasını kabul et</string>
+    <string name="epic_terms_privacy_message">Devam edebilmek için Epic Games Gizlilik Politikası\'nı kabul etmen gerekiyor.</string>
+    <string name="epic_terms_read">Belgeyi oku</string>
+    <string name="epic_terms_accept">Kabul et</string>
+    <string name="epic_terms_website_title">Epic web sitesinde tamamla</string>
+    <string name="epic_terms_website_message">Devam edebilmek için hesabında bir adımı tamamlaman gerekiyor. Epic web sitesini aç, oturum aç, yönergeleri izle ve tekrar dene.</string>
+    <string name="epic_terms_open_website">Epic web sitesini aç</string>
+    <string name="epic_agreement_message">Oynamadan önce Epic Games bu sözleşmeyi kabul etmeni istiyor.</string>
     <string name="epic_settings_logout_title">Epic oturumunu kapat</string>
     <string name="epic_settings_logout_subtitle">Epic Games hesabınızın oturumunu kapatın</string>
     <string name="epic_logout_confirm_title">Epic Games oturumu kapatılsın mı?</string>
@@ -2111,7 +2122,10 @@
     <string name="optimize_profile_quality_description">Oyunun görünümünü korur. Daha dengeli, gerekirse daha düşük kare hızıyla.</string>
     <string name="optimize_profile_power_description">Isıdan kaynaklı daha az yavaşlama ve daha uzun pil ömrü</string>
     <string name="optimize_status_not_started">Henüz başlamadı</string>
-    <string name="optimize_status_measuring">Sonraki oturumunuz ölçülüyor</string>
+    <plurals name="optimize_status_measuring_play">
+        <item quantity="one">Sonraki oturumunuz ölçülüyor. Oyun açıldıktan sonra en az %1$d dakika oynayın.</item>
+        <item quantity="other">Sonraki oturumunuz ölçülüyor. Oyun açıldıktan sonra en az %1$d dakika oynayın.</item>
+    </plurals>
     <string name="optimize_status_tuning_next">Bir sonraki açılışta ayarlanacak</string>
     <string name="optimize_status_retry_next">Son değişiklik uygulanamadı; bir sonraki açılışta yeniden denenecek</string>
     <string name="optimize_status_trying_settings">Ayar değişiklikleri deneniyor</string>
@@ -2166,6 +2180,9 @@
     <string name="optimize_after_worse">Bu değişiklik durumu kötüleştirdi, geri alındı</string>
     <string name="optimize_after_exhausted">Bu cihazda %1$s için gidilebilecek en son nokta bu</string>
     <string name="optimize_after_no_rule">%1$s için henüz güvenli bir değişiklik yok. Daha sonra tekrar kontrol edeceğiz.</string>
+    <string name="optimize_no_rule_ask">Discord\'da ya da e-postayla bize bildirin, bir göz atalım.</string>
+    <string name="optimize_tell_us_discord">Discord\'da bildir</string>
+    <string name="optimize_email_us">E-posta gönder</string>
     <string name="optimize_keep_changes">Değişiklikleri koru</string>
     <string name="optimize_undo_all">Tümünü geri al</string>
     <string name="optimize_after_done">%1$s istediğiniz gibi çalışıyor</string>
@@ -2183,8 +2200,8 @@
     <string name="optimize_continue">Sürdür</string>
     <string name="optimize_keep_tuning">Ayarlamaya devam et</string>
     <plurals name="optimize_trial_used">
-        <item quantity="one">%1$d ücretsiz oyununuzu kullandınız. Üyelik her oyun için Optimize et özelliğini içerir.</item>
-        <item quantity="other">%1$d ücretsiz oyununuzu kullandınız. Üyelik her oyun için Optimize et özelliğini içerir.</item>
+        <item quantity="one">%1$d ücretsiz oyununuzu kullandınız. %2$s</item>
+        <item quantity="other">%1$d ücretsiz oyununuzu kullandınız. %2$s</item>
     </plurals>
     <plurals name="optimize_trial_offer">
         <item quantity="one">Bir hesapla %1$d oyunda ücretsiz deneyin</item>
@@ -3344,6 +3361,9 @@
     <string name="support_wait_title">YZ Yardım yanıtı bekleniyor</string>
     <string name="support_wait_text">Raporunuz gönderildi. Yanıt hazır olunca haber vereceğiz.</string>
     <string name="support_wait_stop">Durdur</string>
+    <string name="save_upload_waiting">Kaydınızı yüklemek için bağlantı bekleniyor</string>
+    <string name="save_upload_uploading">Kaydınız yükleniyor</string>
+    <string name="save_upload_cancel">Yüklemeyi iptal et</string>
     <string name="support_reply_ready_tap">Okumak için dokunun.</string>
     <string name="support_notify_me">Yanıt gelince bana bildir</string>
 
@@ -3408,12 +3428,11 @@
     <string name="graphics_section_frame_gen">Kare Oluşturma</string>
     <string name="graphics_section_advanced">Gelişmiş</string>
     <string name="neuralscale_backend_off">Kapalı</string>
+    <string name="neuralscale_backend_auto">Otomatik</string>
     <string name="neuralscale_backend_fsr3">FSR 3.1 (GPU)</string>
-    <string name="neuralscale_backend_xess3">XeSS 3.0 (GPU)</string>
     <string name="neuralscale_backend_sgsr2">SGSR 2 (GPU)</string>
     <string name="neuralscale_backend_gpu_lite">FSR 4.1 Lite (GPU)</string>
     <string name="neuralscale_backend_gpu_full">FSR 4.1 Full (GPU)</string>
-    <string name="neuralscale_backend_npu_40">FSR 4.0 (NPU)</string>
     <string name="neuralscale_backend_npu">FSR 4.1 Lite (NPU)</string>
     <string name="neuralscale_backend_npu_full">FSR 4.1 Full (NPU)</string>
     <string name="neuralscale_npu_unavailable">Bu cihaz bir Hexagon hesaplama düğümüne ulaşamıyor, bu yüzden NPU seçenekleri gizleniyor.</string>
@@ -3433,7 +3452,10 @@
     <string name="neuralscale_power_turbo">Turbo</string>
     <string name="neuralscale_power_balanced">Dengeli</string>
     <string name="neuralscale_power_low">Düşük</string>
+    <string name="neuralscale_power_burst">Burst (kıyaslama)</string>
     <string name="neuralscale_ultraperf">Ultra Performans (3x)</string>
+    <string name="neuralscale_anti_throttle">Sıcaksa soğut</string>
+    <string name="neuralscale_anti_throttle_description">Yalnızca Otomatik modda ve FPS sınırı varken: cihaz kısıtlamadan önce upscaler\'ı düşürür, soğuyunca geri yükseltir.</string>
     <string name="neuralscale_tab_title">Ölçekleyici</string>
     <string name="neuralscale_next_launch">Bir sonraki başlatmada uygulanır</string>
     <string name="neuralscale_status">Durum</string>
@@ -3445,4 +3467,11 @@
     <string name="neuralscale_status_dispatches">Gönderim</string>
     <string name="neuralscale_status_reason">Durum</string>
     <string name="neuralscale_status_idle">Boşta</string>
+    <string name="base_game_title">Ana oyun gerekli</string>
+    <string name="base_game_not_installed_message">%1$s, çalışmak için %2$s oyununun yüklü olmasını gerektirir.</string>
+    <string name="base_game_not_owned_message">%1$s, %2$s oyununu gerektirir ancak bu oyun Steam kütüphanende yok.</string>
+    <string name="base_game_install">%1$s oyununu yükle</string>
+    <string name="base_game_launch_anyway">Yine de başlat</string>
+    <string name="base_game_unknown_name">ana oyun (Steam uygulaması %1$d)</string>
+    <string name="base_game_uninstall_dependents">%1$s şunlar için gerekli: %2$s. Yeniden yükleyene kadar başlamayacaklar.</string>
 </resources>

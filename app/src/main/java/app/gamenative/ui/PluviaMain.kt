@@ -120,6 +120,7 @@ import app.gamenative.ui.components.BootingSplash
 import app.gamenative.ui.enums.AppOptionMenuType
 import app.gamenative.ui.enums.ConnectionState
 import app.gamenative.launch.AnticheatGate
+import app.gamenative.launch.BaseGameGate
 import app.gamenative.launch.LaunchReadiness
 import app.gamenative.launch.SteamAgreementGate
 import app.gamenative.ui.enums.DialogType
@@ -208,7 +209,7 @@ private var workshopUpdateDeferred: CompletableDeferred<Boolean>? = null
 private var steamUpdateDeferred: CompletableDeferred<Boolean>? = null
 
 /** Valve Windows client tree (build 1788652215, 2026-09-03) + headless steam.exe for Real Steam mode; see extractSteamFiles. */
-const val REAL_STEAM_CLIENT_ARCHIVE = "steamhost-20261130.2.tzst"
+const val REAL_STEAM_CLIENT_ARCHIVE = "steamhost-20261204.tzst"
 
 /** gbe_fork release-2026_09_27 experimental steamclient + ColdClientLoader, plus StubDRM64; see SteamUtils.replaceSteamclientDll. */
 const val STEAM_EMULATOR_ARCHIVE = "experimental-drm-20261029.tzst"
@@ -552,7 +553,7 @@ fun PluviaMain(
 
     // Check for updates on app start
     LaunchedEffect(Unit) {
-        if (BuildConfig.MODERN_ANDROID || BuildConfig.XR_BUILD) return@LaunchedEffect
+        if (BuildConfig.MODERN_ANDROID) return@LaunchedEffect
         val checkedUpdateInfo = UpdateChecker.checkForUpdate(context)
         if (checkedUpdateInfo != null) {
             val appVersionCode = BuildConfig.VERSION_CODE
@@ -1676,6 +1677,7 @@ fun PluviaMain(
             )
 
             SteamAgreementGate.Prompt()
+            BaseGameGate.Prompt()
             AnticheatGate.Prompt()
 
             val scope = rememberCoroutineScope()
@@ -2629,7 +2631,7 @@ fun preLaunchApp(
                 return
             }
             // store download-sync into the wine prefix, then mirror it into chromium storage. the exit upload
-            // lives in MainViewModel.handleExitCloudSync.
+            // lives in ExitCloudSync.run.
             fun runHtml5InboundSync(tag: String, forceInbound: Boolean = false, downloadSync: suspend () -> Boolean) {
                 CoroutineScope(Dispatchers.IO).launch {
                     Timber.tag(tag).i("[Cloud Saves] html5 $tag $appId — pre-launch download sync")
@@ -2779,6 +2781,18 @@ fun preLaunchApp(
             setLoadingDialogVisible(false)
             return@launch
         }
+        if (!bootToContainer && ContainerUtils.extractGameSourceFromContainerId(appId) == GameSource.STEAM &&
+            !BaseGameGate.confirm(context, appId, isOffline, setLoadingDialogVisible)
+        ) {
+            setLoadingDialogVisible(false)
+            return@launch
+        }
+        if (!bootToContainer && ContainerUtils.extractGameSourceFromContainerId(appId) == GameSource.EPIC &&
+            !SteamAgreementGate.confirmEpic(context, gameId, isOffline, setLoadingDialogVisible)
+        ) {
+            setLoadingDialogVisible(false)
+            return@launch
+        }
 
         // create container if it does not already exist
         // TODO: combine somehow with container creation in HomeLibraryAppScreen
@@ -2809,6 +2823,7 @@ fun preLaunchApp(
             )
             return@launch
         }
+        BaseGameGate.storeAnswer(context, container, useTemporaryOverride)
 
         // Clear session metadata on every launch to ensure fresh values
         container.clearSessionMetadata()
