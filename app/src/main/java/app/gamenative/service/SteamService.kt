@@ -1,15 +1,20 @@
 package app.gamenative.service
 
+import android.app.ActivityManager
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.os.IBinder
+import android.os.PowerManager
 import android.util.Base64
+import androidx.core.content.ContextCompat
 import app.gamenative.ui.data.Achievement
 import app.gamenative.ui.util.GameInviteNotificationManager
 import app.gamenative.ui.util.SnackbarManager
@@ -109,6 +114,7 @@ import `in`.dragonbra.javasteam.steam.authentication.IChallengeUrlChanged
 import `in`.dragonbra.javasteam.steam.authentication.QrAuthSession
 import `in`.dragonbra.javasteam.steam.discovery.FileServerListProvider
 import `in`.dragonbra.javasteam.steam.discovery.ServerQuality
+import `in`.dragonbra.javasteam.steam.handlers.steamapps.AppProcessInfo
 import `in`.dragonbra.javasteam.steam.handlers.steamapps.GamePlayedInfo
 import `in`.dragonbra.javasteam.steam.handlers.steamapps.License
 import `in`.dragonbra.javasteam.steam.handlers.steamapps.PICSProductInfo
@@ -393,6 +399,9 @@ class SteamService : Service(), IChallengeUrlChanged {
 
     private lateinit var connectivityManager: ConnectivityManager
     private lateinit var networkCallback: ConnectivityManager.NetworkCallback
+
+    /** Snoozes an external game's playtime while the screen is off (the Thor's lid is closed). */
+    private var screenReceiver: BroadcastReceiver? = null
 
     // Add these as class properties
     private var picsGetProductInfoJob: Job? = null
@@ -3389,6 +3398,84 @@ class SteamService : Service(), IChallengeUrlChanged {
             playtimePaused = false
         }
 
+        /** Starts SteamService with this action and [EXTRA_APP_ID] when a game GameNative doesn't run starts. */
+        const val ACTION_EXTERNAL_GAME_STARTED = "app.gamenative.action.EXTERNAL_GAME_STARTED"
+
+        /** Starts SteamService with this action and [EXTRA_APP_ID] when that game exits. */
+        const val ACTION_EXTERNAL_GAME_STOPPED = "app.gamenative.action.EXTERNAL_GAME_STOPPED"
+
+        const val EXTRA_APP_ID = "app_id"
+
+        /**
+         * A Steam game running outside GameNative, such as a native port on the device, that its launcher
+         * reported with [ACTION_EXTERNAL_GAME_STARTED]. Steam is told it is being played, so its hours count.
+         * SteamService isn't exported: only root (the launchers' scripts) can send these.
+         */
+        @Volatile
+        var externalGame: GameProcessInfo? = null
+            private set
+
+        /** True while the screen is off: Steam is told nothing is being played until it comes back on. */
+        @Volatile
+        private var externalGameSnoozed = false
+
+        private val externalGameLock = Any()
+
+        /** The last update for the external game, so updates reach Steam in the order they happened. */
+        private var externalGameUpdate: Job? = null
+
+        private fun sendExternalGameUpdate(vararg games: GameProcessInfo) {
+            val previous = externalGameUpdate
+            externalGameUpdate = instance?.scope?.launch {
+                previous?.join()
+                notifyRunningProcesses(*games)
+            }
+        }
+
+        /** The external game [appId] started; it counts as played while [screenOn]. */
+        fun onExternalGameStarted(appId: Int, screenOn: Boolean) = synchronized(externalGameLock) {
+            if (appId <= 0) return@synchronized
+            Timber.i("External game started: appId=%d, screen %s", appId, if (screenOn) "on" else "off")
+            clearSuspendedGameState()
+            // GameNative's own process stands in for the game's, as for its html5 games
+            val pid = android.os.Process.myPid()
+            val game = GameProcessInfo(appId = appId, processes = listOf(AppProcessInfo(pid, pid, true)))
+            externalGame = game
+            externalGameSnoozed = !screenOn
+            if (screenOn) {
+                // Also re-sent after a Steam reconnect, and the first logon of a freshly started service
+                ActiveGameRegistry.set(game)
+                sendExternalGameUpdate(game)
+            }
+        }
+
+        /** The external game [appId] exited: Steam is told it is no longer being played. */
+        fun onExternalGameStopped(appId: Int) = synchronized(externalGameLock) {
+            val game = externalGame ?: return@synchronized
+            if (game.appId != appId) return@synchronized
+            Timber.i("External game stopped: appId=%d", appId)
+            externalGame = null
+            externalGameSnoozed = false
+            ActiveGameRegistry.clearIfMatches(appId)
+            sendExternalGameUpdate()
+        }
+
+        /** The screen went off or on (the lid closed or opened): the external game's playtime snoozes meanwhile. */
+        fun onExternalGameScreen(screenOn: Boolean) = synchronized(externalGameLock) {
+            val game = externalGame ?: return@synchronized
+            if (screenOn != externalGameSnoozed) return@synchronized
+            externalGameSnoozed = !screenOn
+            if (screenOn) {
+                Timber.i("Screen on, telling Steam appId=%d is being played again", game.appId)
+                ActiveGameRegistry.set(game)
+                sendExternalGameUpdate(game)
+            } else {
+                Timber.i("Screen off, telling Steam appId=%d is no longer being played", game.appId)
+                ActiveGameRegistry.clearIfMatches(game.appId)
+                sendExternalGameUpdate()
+            }
+        }
+
         fun beginLaunchApp(
             appId: Int,
             parentScope: CoroutineScope = CoroutineScope(Dispatchers.IO),
@@ -4592,6 +4679,24 @@ class SteamService : Service(), IChallengeUrlChanged {
 
                 return START_NOT_STICKY
             }
+            ACTION_EXTERNAL_GAME_STARTED -> {
+                val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+                onExternalGameStarted(intent.getIntExtra(EXTRA_APP_ID, 0), powerManager.isInteractive)
+                watchScreenForExternalGame()
+            }
+            ACTION_EXTERNAL_GAME_STOPPED -> {
+                onExternalGameStopped(intent.getIntExtra(EXTRA_APP_ID, 0))
+                unwatchScreen()
+                if (!isRunning) {
+                    // Started only to hear this (the game outlived the process): nothing to tell Steam
+                    stopIfUnused()
+                    return START_NOT_STICKY
+                }
+                scope.launch {
+                    externalGameUpdate?.join()
+                    stopIfUnused()
+                }
+            }
         }
 
         if (!isRunning) {
@@ -4685,8 +4790,46 @@ class SteamService : Service(), IChallengeUrlChanged {
         notificationHelper.cancel()
     }
 
+    private fun watchScreenForExternalGame() {
+        if (screenReceiver != null) return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                when (intent.action) {
+                    Intent.ACTION_SCREEN_OFF -> onExternalGameScreen(screenOn = false)
+                    Intent.ACTION_SCREEN_ON -> onExternalGameScreen(screenOn = true)
+                }
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+        }
+        ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        screenReceiver = receiver
+    }
+
+    private fun unwatchScreen() {
+        screenReceiver?.let { runCatching { unregisterReceiver(it) } }
+        screenReceiver = null
+    }
+
+    /** Stops the service after an external game if nothing else needs it: no GameNative window, no work. */
+    private fun stopIfUnused() {
+        val activityManager = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        // A task left in the recent apps from an earlier visit has no activity running: it doesn't count
+        val gameNativeOpen = activityManager.appTasks.any { task ->
+            val info = runCatching { task.taskInfo }.getOrNull() ?: return@any false
+            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q || info.isRunning
+        }
+        if (externalGame == null && !gameNativeOpen && !hasActiveOperations()) {
+            Timber.i("External game over and GameNative isn't open — stopping service")
+            stopSelf()
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
+        unwatchScreen()
 
         // Persist download progress for all active downloads
         // This is a safety net for OS kills (unlikely but possible)
@@ -4704,7 +4847,7 @@ class SteamService : Service(), IChallengeUrlChanged {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
-        if (!hasActiveOperations() && !(BuildConfig.XR_BUILD && keepAlive)) {
+        if (!hasActiveOperations() && !(BuildConfig.XR_BUILD && keepAlive) && externalGame == null) {
             Timber.i("Task removed and no active work — stopping service")
             stopSelf()
         } else {
