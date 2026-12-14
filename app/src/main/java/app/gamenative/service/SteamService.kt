@@ -3493,6 +3493,77 @@ class SteamService : Service(), IChallengeUrlChanged {
             snoozeExternalGame(game, screenOff = !screenOn, away = externalGameAway, if (screenOn) "Screen on" else "Screen off")
         }
 
+        /**
+         * Syncs [EXTRA_APP_ID]'s Steam Cloud files with [EXTRA_CLOUD_DIR], for a game GameNative doesn't run: a
+         * native port's launcher keeps a copy of the game's saves there, syncs before the game starts and after it
+         * exits, and copies what changed to and from the game. Each cloud root is a folder of that directory named
+         * after it (WinAppDataRoaming, ...). [EXTRA_PREFER] settles a conflict (local or remote); without it a
+         * conflict changes nothing. The outcome goes to [CLOUD_SYNC_RESULT] in that directory. Root only, as
+         * SteamService isn't exported.
+         */
+        const val ACTION_EXTERNAL_CLOUD_SYNC = "app.gamenative.action.EXTERNAL_CLOUD_SYNC"
+
+        /** With [ACTION_EXTERNAL_CLOUD_SYNC]: the directory, inside GameNative's own data. */
+        const val EXTRA_CLOUD_DIR = "cloud_dir"
+
+        /** With [ACTION_EXTERNAL_CLOUD_SYNC], optional: "local" or "remote", the side that wins a conflict. */
+        const val EXTRA_PREFER = "prefer"
+
+        /**
+         * One line: the [SyncResult] name (or Offline: no Steam logon in time), then the files downloaded,
+         * uploaded and deleted.
+         */
+        const val CLOUD_SYNC_RESULT = ".sync-result"
+
+        /** How long a cloud sync waits for Steam's logon (a service just started logs on by itself). */
+        private const val CLOUD_SYNC_LOGON_WAIT_MS = 30_000L
+
+        /** [path] if it's a directory inside [dataDir] (GameNative's own data), else null. */
+        fun externalCloudDir(dataDir: File, path: String?): File? {
+            if (path.isNullOrBlank()) return null
+            val dir = runCatching { File(path).canonicalFile }.getOrNull() ?: return null
+            val data = runCatching { dataDir.canonicalFile }.getOrNull() ?: return null
+            return dir.takeIf { it.isDirectory && it.toPath().startsWith(data.toPath()) && it != data }
+        }
+
+        fun externalCloudPrefer(prefer: String?): SaveLocation = when (prefer?.lowercase()) {
+            "local" -> SaveLocation.Local
+            "remote" -> SaveLocation.Remote
+            else -> SaveLocation.None
+        }
+
+        /** Syncs [appId]'s cloud files with [dir] ([ACTION_EXTERNAL_CLOUD_SYNC]) and returns the result line. */
+        suspend fun syncExternalCloud(
+            appId: Int,
+            dir: File,
+            prefer: SaveLocation,
+            logonWaitMs: Long = CLOUD_SYNC_LOGON_WAIT_MS,
+        ): String {
+            var waited = 0L
+            while (!isLoggedIn && waited < logonWaitMs) {
+                delay(250L)
+                waited += 250L
+            }
+            if (!isLoggedIn) {
+                Timber.w("Cloud sync for external game %d: no Steam logon in %d ms", appId, logonWaitMs)
+                return "Offline 0 0 0"
+            }
+            val info = forceSyncUserFiles(
+                appId = appId,
+                prefixToPath = { root -> File(dir, root).path },
+                preferredSave = prefer,
+            ).await()
+            Timber.i("Cloud sync for external game %d: %s", appId, info)
+            return "${info.syncResult.name} ${info.filesDownloaded} ${info.filesUploaded} ${info.filesDeleted}"
+        }
+
+        /** Writes [line] to [dir]'s [CLOUD_SYNC_RESULT] all at once, so a launcher waiting for it reads it whole. */
+        fun writeExternalCloudResult(dir: File, line: String) {
+            val tmp = File(dir, "$CLOUD_SYNC_RESULT.tmp")
+            tmp.writeText(line + "\n")
+            if (!tmp.renameTo(File(dir, CLOUD_SYNC_RESULT))) tmp.delete()
+        }
+
         /** The game's window came to the front or left it (another app, the home screen): it snoozes meanwhile. */
         fun onExternalGameInFront(inFront: Boolean) = synchronized(externalGameLock) {
             val game = externalGame ?: return@synchronized
@@ -4741,6 +4812,32 @@ class SteamService : Service(), IChallengeUrlChanged {
                 watchScreenForExternalGame()
                 windowWatch?.cancel()
                 intent.getStringExtra(EXTRA_WINDOW_PACKAGE)?.takeIf { it.isNotBlank() }?.let { watchWindowForExternalGame(it) }
+            }
+            ACTION_EXTERNAL_CLOUD_SYNC -> {
+                val appId = intent.getIntExtra(EXTRA_APP_ID, 0)
+                val dir = externalCloudDir(applicationInfo.dataDir.let(::File), intent.getStringExtra(EXTRA_CLOUD_DIR))
+                if (appId <= 0 || dir == null) {
+                    Timber.w("Cloud sync for an external game: no app id, or no directory of GameNative's own")
+                    if (!isRunning) {
+                        stopIfUnused()
+                        return START_NOT_STICKY
+                    }
+                } else {
+                    File(dir, CLOUD_SYNC_RESULT).delete()
+                    val prefer = externalCloudPrefer(intent.getStringExtra(EXTRA_PREFER))
+                    scope.launch {
+                        val line = try {
+                            syncExternalCloud(appId, dir, prefer)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Timber.e(e, "Cloud sync for external game %d failed", appId)
+                            "${SyncResult.UnknownFail.name} 0 0 0"
+                        }
+                        writeExternalCloudResult(dir, line)
+                        stopIfUnused()
+                    }
+                }
             }
             ACTION_EXTERNAL_GAME_STOPPED -> {
                 onExternalGameStopped(intent.getIntExtra(EXTRA_APP_ID, 0))
