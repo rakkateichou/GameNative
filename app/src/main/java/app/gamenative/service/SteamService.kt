@@ -1,6 +1,9 @@
 package app.gamenative.service
 
 import android.app.ActivityManager
+import android.app.AppOpsManager
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
 import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -402,6 +405,9 @@ class SteamService : Service(), IChallengeUrlChanged {
 
     /** Snoozes an external game's playtime while the screen is off (the Thor's lid is closed). */
     private var screenReceiver: BroadcastReceiver? = null
+
+    /** Follows whether an external game's window is in front ([EXTRA_WINDOW_PACKAGE]). */
+    private var windowWatch: Job? = null
 
     // Add these as class properties
     private var picsGetProductInfoJob: Job? = null
@@ -3406,6 +3412,17 @@ class SteamService : Service(), IChallengeUrlChanged {
 
         const val EXTRA_APP_ID = "app_id"
 
+        /** How often the external game's window is checked: a few seconds of play counted or not either way. */
+        private const val WINDOW_WATCH_INTERVAL_MS = 3_000L
+
+        /**
+         * With [ACTION_EXTERNAL_GAME_STARTED], optional: the package whose window shows the game (a native port's
+         * may be an X server's, such as com.termux.x11). While it isn't in front the game doesn't count as played,
+         * as the launcher Cocoon counts it. Needs usage access (`appops set app.gamenative GET_USAGE_STATS allow`);
+         * without it only the screen snoozes the game.
+         */
+        const val EXTRA_WINDOW_PACKAGE = "window_package"
+
         /**
          * A Steam game running outside GameNative, such as a native port on the device, that its launcher
          * reported with [ACTION_EXTERNAL_GAME_STARTED]. Steam is told it is being played, so its hours count.
@@ -3415,9 +3432,17 @@ class SteamService : Service(), IChallengeUrlChanged {
         var externalGame: GameProcessInfo? = null
             private set
 
-        /** True while the screen is off: Steam is told nothing is being played until it comes back on. */
+        /**
+         * While the screen is off, or the game's window isn't in front ([EXTRA_WINDOW_PACKAGE]), Steam is told
+         * nothing is being played, until both are back.
+         */
         @Volatile
-        private var externalGameSnoozed = false
+        private var externalGameScreenOff = false
+
+        @Volatile
+        private var externalGameAway = false
+
+        private val externalGameSnoozed get() = externalGameScreenOff || externalGameAway
 
         private val externalGameLock = Any()
 
@@ -3441,8 +3466,9 @@ class SteamService : Service(), IChallengeUrlChanged {
             val pid = android.os.Process.myPid()
             val game = GameProcessInfo(appId = appId, processes = listOf(AppProcessInfo(pid, pid, true)))
             externalGame = game
-            externalGameSnoozed = !screenOn
-            if (screenOn) {
+            externalGameScreenOff = !screenOn
+            externalGameAway = false // its launcher has just brought its window up
+            if (!externalGameSnoozed) {
                 // Also re-sent after a Steam reconnect, and the first logon of a freshly started service
                 ActiveGameRegistry.set(game)
                 sendExternalGameUpdate(game)
@@ -3455,7 +3481,8 @@ class SteamService : Service(), IChallengeUrlChanged {
             if (game.appId != appId) return@synchronized
             Timber.i("External game stopped: appId=%d", appId)
             externalGame = null
-            externalGameSnoozed = false
+            externalGameScreenOff = false
+            externalGameAway = false
             ActiveGameRegistry.clearIfMatches(appId)
             sendExternalGameUpdate()
         }
@@ -3463,17 +3490,46 @@ class SteamService : Service(), IChallengeUrlChanged {
         /** The screen went off or on (the lid closed or opened): the external game's playtime snoozes meanwhile. */
         fun onExternalGameScreen(screenOn: Boolean) = synchronized(externalGameLock) {
             val game = externalGame ?: return@synchronized
-            if (screenOn != externalGameSnoozed) return@synchronized
-            externalGameSnoozed = !screenOn
-            if (screenOn) {
-                Timber.i("Screen on, telling Steam appId=%d is being played again", game.appId)
+            snoozeExternalGame(game, screenOff = !screenOn, away = externalGameAway, if (screenOn) "Screen on" else "Screen off")
+        }
+
+        /** The game's window came to the front or left it (another app, the home screen): it snoozes meanwhile. */
+        fun onExternalGameInFront(inFront: Boolean) = synchronized(externalGameLock) {
+            val game = externalGame ?: return@synchronized
+            snoozeExternalGame(game, externalGameScreenOff, away = !inFront, if (inFront) "Game in front" else "Game left the front")
+        }
+
+        private fun snoozeExternalGame(game: GameProcessInfo, screenOff: Boolean, away: Boolean, why: String) {
+            val wasSnoozed = externalGameSnoozed
+            externalGameScreenOff = screenOff
+            externalGameAway = away
+            if (externalGameSnoozed == wasSnoozed) return
+            if (!externalGameSnoozed) {
+                Timber.i("%s, telling Steam appId=%d is being played again", why, game.appId)
                 ActiveGameRegistry.set(game)
                 sendExternalGameUpdate(game)
             } else {
-                Timber.i("Screen off, telling Steam appId=%d is no longer being played", game.appId)
+                Timber.i("%s, telling Steam appId=%d is no longer being played", why, game.appId)
                 ActiveGameRegistry.clearIfMatches(game.appId)
                 sendExternalGameUpdate()
             }
+        }
+
+        /**
+         * Whether [windowPackage]'s window is in front after [events] (usage event type and package, oldest first),
+         * given whether it was before them ([inFront]).
+         */
+        @Suppress("DEPRECATION") // MOVE_TO_FOREGROUND/BACKGROUND: ACTIVITY_RESUMED/PAUSED from API 29, same values
+        internal fun windowInFrontAfter(events: Iterable<Pair<Int, String>>, windowPackage: String, inFront: Boolean): Boolean {
+            var front = inFront
+            for ((type, pkg) in events) {
+                if (pkg != windowPackage) continue
+                when (type) {
+                    UsageEvents.Event.MOVE_TO_FOREGROUND -> front = true
+                    UsageEvents.Event.MOVE_TO_BACKGROUND -> front = false
+                }
+            }
+            return front
         }
 
         fun beginLaunchApp(
@@ -4683,10 +4739,13 @@ class SteamService : Service(), IChallengeUrlChanged {
                 val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
                 onExternalGameStarted(intent.getIntExtra(EXTRA_APP_ID, 0), powerManager.isInteractive)
                 watchScreenForExternalGame()
+                windowWatch?.cancel()
+                intent.getStringExtra(EXTRA_WINDOW_PACKAGE)?.takeIf { it.isNotBlank() }?.let { watchWindowForExternalGame(it) }
             }
             ACTION_EXTERNAL_GAME_STOPPED -> {
                 onExternalGameStopped(intent.getIntExtra(EXTRA_APP_ID, 0))
                 unwatchScreen()
+                windowWatch?.cancel()
                 if (!isRunning) {
                     // Started only to hear this (the game outlived the process): nothing to tell Steam
                     stopIfUnused()
@@ -4813,6 +4872,50 @@ class SteamService : Service(), IChallengeUrlChanged {
         screenReceiver = null
     }
 
+    /**
+     * Follows whether [windowPackage]'s window is in front, from the usage events Android records (what Cocoon
+     * times play with), every few seconds while the external game runs.
+     */
+    private fun watchWindowForExternalGame(windowPackage: String) {
+        val appOps = getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+        val mode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            appOps.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), packageName)
+        } else {
+            @Suppress("DEPRECATION")
+            appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), packageName)
+        }
+        if (mode != AppOpsManager.MODE_ALLOWED) {
+            Timber.w("No usage access: can't tell when %s leaves the front, only the screen snoozes the game", windowPackage)
+            return
+        }
+        val usage = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+        Timber.i("Watching whether %s is in front", windowPackage)
+        windowWatch = scope.launch {
+            var inFront = true
+            var queried = System.currentTimeMillis()
+            var lastSeen = queried
+            while (isActive && externalGame != null) {
+                delay(WINDOW_WATCH_INTERVAL_MS)
+                val now = System.currentTimeMillis()
+                // a little back from the last query, for an event recorded just after it; each one taken once
+                val found = mutableListOf<Pair<Int, String>>()
+                val events = usage.queryEvents(queried - 2_000, now)
+                val event = UsageEvents.Event()
+                while (events.getNextEvent(event)) {
+                    if (event.timeStamp <= lastSeen) continue
+                    lastSeen = event.timeStamp
+                    found += event.eventType to (event.packageName ?: "")
+                }
+                queried = now
+                val front = windowInFrontAfter(found, windowPackage, inFront)
+                if (front != inFront) {
+                    inFront = front
+                    onExternalGameInFront(front)
+                }
+            }
+        }
+    }
+
     /** Stops the service after an external game if nothing else needs it: no GameNative window, no work. */
     private fun stopIfUnused() {
         val activityManager = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
@@ -4830,6 +4933,7 @@ class SteamService : Service(), IChallengeUrlChanged {
     override fun onDestroy() {
         super.onDestroy()
         unwatchScreen()
+        windowWatch?.cancel()
 
         // Persist download progress for all active downloads
         // This is a safety net for OS kills (unlikely but possible)

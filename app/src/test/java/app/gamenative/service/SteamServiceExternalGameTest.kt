@@ -144,4 +144,63 @@ class SteamServiceExternalGameTest {
         assertEquals(listOf(listOf(gpk), emptyList(), emptyList()), notified)
         assertNull(ActiveGameRegistry.get())
     }
+
+    @Test
+    fun `leaving the game's window snoozes it until it's back in front`() {
+        SteamService.onExternalGameStarted(gpk, screenOn = true)
+        SteamService.onExternalGameInFront(false)
+        scheduler.advanceUntilIdle()
+        assertEquals(listOf(listOf(gpk), emptyList()), notified)
+        assertNull(ActiveGameRegistry.get())
+
+        SteamService.onExternalGameInFront(true)
+        scheduler.advanceUntilIdle()
+        assertEquals(listOf(listOf(gpk), emptyList(), listOf(gpk)), notified)
+        assertEquals(gpk, ActiveGameRegistry.get()?.appId)
+    }
+
+    @Test
+    fun `the game counts again only with the screen on and its window in front`() {
+        SteamService.onExternalGameStarted(gpk, screenOn = true)
+        SteamService.onExternalGameInFront(false)
+        SteamService.onExternalGameScreen(screenOn = false) // the lid closed over the home screen
+        SteamService.onExternalGameScreen(screenOn = true) // opened: still the home screen
+        scheduler.advanceUntilIdle()
+        assertEquals(listOf(listOf(gpk), emptyList()), notified)
+
+        SteamService.onExternalGameScreen(screenOn = false)
+        SteamService.onExternalGameInFront(true) // back to the game, as the screen goes off
+        scheduler.advanceUntilIdle()
+        assertEquals(listOf(listOf(gpk), emptyList()), notified)
+
+        SteamService.onExternalGameScreen(screenOn = true)
+        scheduler.advanceUntilIdle()
+        assertEquals(listOf(listOf(gpk), emptyList(), listOf(gpk)), notified)
+    }
+
+    @Test
+    fun `a new start counts the window in front again`() {
+        SteamService.onExternalGameStarted(gpk, screenOn = true)
+        SteamService.onExternalGameInFront(false)
+        SteamService.onExternalGameStarted(gpk, screenOn = true) // the tile again: the launcher brings the game up
+        scheduler.advanceUntilIdle()
+        assertEquals(listOf(listOf(gpk), emptyList(), listOf(gpk)), notified)
+    }
+
+    @Test
+    fun `the window's own usage events say whether it's in front`() {
+        val x11 = "com.termux.x11"
+        val resumed = android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED
+        val paused = android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED
+        val stopped = android.app.usage.UsageEvents.Event.ACTIVITY_STOPPED
+        // pressed Home: the game's window paused and stopped, Cocoon resumed
+        assertEquals(false, SteamService.windowInFrontAfter(listOf(paused to x11, stopped to x11, resumed to "rip.moth.cocoonshell"), x11, true))
+        // back to it
+        assertEquals(true, SteamService.windowInFrontAfter(listOf(paused to "rip.moth.cocoonshell", resumed to x11), x11, false))
+        // other apps coming and going (the panel on the other screen) change nothing
+        assertEquals(true, SteamService.windowInFrontAfter(listOf(resumed to "thor.guide.gpk", paused to "thor.guide.gpk"), x11, true))
+        assertEquals(false, SteamService.windowInFrontAfter(emptyList(), x11, false))
+        // the last word counts
+        assertEquals(true, SteamService.windowInFrontAfter(listOf(paused to x11, resumed to x11), x11, false))
+    }
 }
