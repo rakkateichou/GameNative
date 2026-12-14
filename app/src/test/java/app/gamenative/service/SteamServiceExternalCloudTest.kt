@@ -54,7 +54,11 @@ class SteamServiceExternalCloudTest {
         val line = SteamService.syncExternalCloud(factorio, dir, SaveLocation.None)
 
         assertEquals("Success 2 0 0", line)
-        assertEquals(File(dir, "WinAppDataRoaming").path, prefixToPath.captured("WinAppDataRoaming"))
+        val roaming = File(dir, "WinAppDataRoaming").path
+        assertEquals(roaming, prefixToPath.captured("WinAppDataRoaming"))
+        // the sync downloads to the root as the cloud spells it
+        assertEquals(roaming, prefixToPath.captured("%WinAppDataRoaming%"))
+        assertEquals(File(dir, "SteamUserData").path, prefixToPath.captured("%SteamUserBaseStorage%"))
     }
 
     @Test

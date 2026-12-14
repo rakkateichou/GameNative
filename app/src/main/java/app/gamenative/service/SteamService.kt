@@ -3526,6 +3526,14 @@ class SteamService : Service(), IChallengeUrlChanged {
             return dir.takeIf { it.isDirectory && it.toPath().startsWith(data.toPath()) && it != data }
         }
 
+        /**
+         * The folder of [EXTRA_CLOUD_DIR] that holds a cloud root's files. The sync names a root in more than one
+         * way (WinAppDataRoaming when it scans, %WinAppDataRoaming% when it downloads, aliases such as
+         * %SteamUserBaseStorage%), so each is taken to its [PathType] first.
+         */
+        fun externalCloudRoot(root: String): String =
+            PathType.from(root).takeIf { it != PathType.None }?.name ?: root.trim('%')
+
         fun externalCloudPrefer(prefer: String?): SaveLocation = when (prefer?.lowercase()) {
             "local" -> SaveLocation.Local
             "remote" -> SaveLocation.Remote
@@ -3550,7 +3558,7 @@ class SteamService : Service(), IChallengeUrlChanged {
             }
             val info = forceSyncUserFiles(
                 appId = appId,
-                prefixToPath = { root -> File(dir, root).path },
+                prefixToPath = { root -> File(dir, externalCloudRoot(root)).path },
                 preferredSave = prefer,
             ).await()
             Timber.i("Cloud sync for external game %d: %s", appId, info)
