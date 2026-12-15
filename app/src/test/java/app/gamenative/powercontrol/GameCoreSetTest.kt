@@ -229,6 +229,43 @@ class GameCoreSetTest {
         assertEquals(fourFour, PowerManager.knownCapacities(fourFour, "cpu_capacity"))
     }
 
+    // ---- wineserver
+
+    private val background = listOf(0, 1)
+
+    @Test
+    fun `RP6 wineserver runs with the game, outside the little cluster`() {
+        assertEquals(listOf(3, 4, 5, 6, 7), PowerManager.wineserverCores(rp6, background))
+    }
+
+    @Test
+    fun `wineserver never lands on the background cores`() {
+        val layouts = listOf(
+            rp6,
+            PowerManager.knownCapacities(rp6ByFrequency, "max_freq"),
+            odin3,
+            fourFour,
+            sixLittleTwoBig,
+        )
+        for (clusters in layouts) {
+            val cores = PowerManager.wineserverCores(clusters, background)
+            assertTrue("$clusters -> $cores", cores.isNotEmpty() && cores.none { it in background })
+        }
+    }
+
+    @Test
+    fun `wineserver without a known little cluster takes every core but the background ones`() {
+        assertEquals(listOf(2, 3, 4, 5, 6, 7), PowerManager.wineserverCores(odin3, background))
+        val byFrequency = PowerManager.knownCapacities(rp6ByFrequency, "max_freq")
+        assertEquals(listOf(2, 3, 4, 5, 6, 7), PowerManager.wineserverCores(byFrequency, background))
+    }
+
+    @Test
+    fun `4+4 and 6+2-little parts keep wineserver on the big cores`() {
+        assertEquals(listOf(4, 5, 6, 7), PowerManager.wineserverCores(fourFour, background))
+        assertEquals(listOf(6, 7), PowerManager.wineserverCores(sixLittleTwoBig, background))
+    }
+
     // ---- gamescope-only fences
 
     @Test
