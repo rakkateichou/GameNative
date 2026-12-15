@@ -1269,9 +1269,25 @@ object PowerManager {
     }
 
     /**
-     * Pin Wine/background processes to the 2 lowest-frequency cores.
-     * The game is pinned to all remaining cores, so these processes never
-     * share a CPU with the game.
+     * Cores for wineserver. The game's threads wait on it for every server call (window messages,
+     * input, handles; userspace ntsync only takes the waits on sync objects off it), so it paces
+     * the game and belongs on the game's cores, never on the background ones: on a Snapdragon
+     * 8 Gen 2 (AYN Thor) Mafia II ran at 31 fps with wineserver on little cores 0-1 and at the
+     * panel's 60 with it on 3-6, with the GPU going from 62 % to 97 % busy. Every core outside the
+     * low-capacity clusters; without a low-capacity cluster (or with capacities unknown), every
+     * core but [background].
+     */
+    internal fun wineserverCores(clusters: List<CoreCluster>, background: List<Int>): List<Int> {
+        val all = clusters.flatMap { it.cores }.sorted()
+        val low = lowCapacityCores(clusters)
+        val above = all.filter { it !in low }
+        if (low.isNotEmpty() && above.isNotEmpty()) return above
+        return all.filter { it !in background }.ifEmpty { all }
+    }
+
+    /**
+     * Pin Wine/background processes to the 2 lowest-frequency cores, so they never share a CPU
+     * with the game, and wineserver onto the game's cores ([wineserverCores]).
      */
     fun pinBackgroundProcesses() {
         if (!isProfilePowerControlEnabled()) return
@@ -1290,13 +1306,14 @@ object PowerManager {
                     return@Thread
                 }
 
-                // Pin wineserver to the background cores (critical for Wine IPC)
+                // wineserver goes with the game: every Wine thread blocks on its replies
+                val serverCores = wineserverCores(coreClusters(driver), backgroundCores)
                 driver.findRunningProcesses("wineserver")
                     .firstOrNull { it.second.endsWith("wineserver") }?.let {
                         val pid = it.first
-                        val success = driver.setCpuAffinityByCores(pid, backgroundCores)
+                        val success = serverCores.isNotEmpty() && driver.setCpuAffinityByCores(pid, serverCores)
                         if (success) {
-                            Timber.tag("PowerManager").i("Pinned wineserver (PID: $pid) to CPUs ${backgroundCores.joinToString()}")
+                            Timber.tag("PowerManager").i("Pinned wineserver (PID: $pid) to the game's CPUs ${serverCores.joinToString()}")
                         }
                     }
 
