@@ -212,20 +212,26 @@ public abstract class FileUtils {
             File parent = dstFile.getParentFile();
             if (!srcFile.exists() || (parent != null && !parent.exists() && !parent.mkdirs())) return false;
 
-            try {
-                if (dstFile.exists() && !dstFile.isDirectory()) dstFile.delete();
-                FileChannel inChannel = (new FileInputStream(srcFile)).getChannel();
-                FileChannel outChannel = (new FileOutputStream(dstFile)).getChannel();
-                inChannel.transferTo(0, inChannel.size(), outChannel);
-                inChannel.close();
-                outChannel.close();
-
-                if (callback != null) callback.call(dstFile);
-                return dstFile.exists();
+            if (dstFile.exists() && !dstFile.isDirectory()) dstFile.delete();
+            // transferTo may move fewer bytes than asked, and an interrupt aborts it mid-copy, so
+            // loop to the end and never leave a shortened file behind for the caller to use
+            try (FileChannel inChannel = new FileInputStream(srcFile).getChannel();
+                 FileChannel outChannel = new FileOutputStream(dstFile).getChannel()) {
+                long size = inChannel.size();
+                long position = 0;
+                while (position < size) {
+                    long count = inChannel.transferTo(position, size - position, outChannel);
+                    if (count <= 0) throw new IOException("copy stopped at " + position + " of " + size + " bytes");
+                    position += count;
+                }
             }
             catch (IOException e) {
+                dstFile.delete();
                 return false;
             }
+
+            if (callback != null) callback.call(dstFile);
+            return dstFile.exists();
         }
         return true;
     }
