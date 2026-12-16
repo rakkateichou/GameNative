@@ -3515,8 +3515,18 @@ class SteamService : Service(), IChallengeUrlChanged {
          */
         const val CLOUD_SYNC_RESULT = ".sync-result"
 
-        /** How long a cloud sync waits for Steam's logon (a service just started logs on by itself). */
-        private const val CLOUD_SYNC_LOGON_WAIT_MS = 30_000L
+        /** How long work for an external game waits for Steam's logon (a service just started logs on by itself). */
+        internal const val EXTERNAL_LOGON_WAIT_MS = 30_000L
+
+        /** Waits up to [waitMs] for Steam's logon; false if there is none by then. */
+        internal suspend fun awaitLogon(waitMs: Long): Boolean {
+            var waited = 0L
+            while (!isLoggedIn && waited < waitMs) {
+                delay(250L)
+                waited += 250L
+            }
+            return isLoggedIn
+        }
 
         /** [path] if it's a directory inside [dataDir] (GameNative's own data), else null. */
         fun externalCloudDir(dataDir: File, path: String?): File? {
@@ -3545,14 +3555,9 @@ class SteamService : Service(), IChallengeUrlChanged {
             appId: Int,
             dir: File,
             prefer: SaveLocation,
-            logonWaitMs: Long = CLOUD_SYNC_LOGON_WAIT_MS,
+            logonWaitMs: Long = EXTERNAL_LOGON_WAIT_MS,
         ): String {
-            var waited = 0L
-            while (!isLoggedIn && waited < logonWaitMs) {
-                delay(250L)
-                waited += 250L
-            }
-            if (!isLoggedIn) {
+            if (!awaitLogon(logonWaitMs)) {
                 Timber.w("Cloud sync for external game %d: no Steam logon in %d ms", appId, logonWaitMs)
                 return "Offline 0 0 0"
             }
@@ -3566,10 +3571,25 @@ class SteamService : Service(), IChallengeUrlChanged {
         }
 
         /** Writes [line] to [dir]'s [CLOUD_SYNC_RESULT] all at once, so a launcher waiting for it reads it whole. */
-        fun writeExternalCloudResult(dir: File, line: String) {
-            val tmp = File(dir, "$CLOUD_SYNC_RESULT.tmp")
-            tmp.writeText(line + "\n")
-            if (!tmp.renameTo(File(dir, CLOUD_SYNC_RESULT))) tmp.delete()
+        fun writeExternalCloudResult(dir: File, line: String) = writeExternalResult(dir, CLOUD_SYNC_RESULT, line)
+
+        private fun writeExternalResult(dir: File, name: String, text: String) {
+            val tmp = File(dir, "$name.tmp")
+            tmp.writeText(text + "\n")
+            if (!tmp.renameTo(File(dir, name))) tmp.delete()
+        }
+
+        /** [ExternalAchievements.ACTION]: the result always arrives, so the launcher needn't wait for nothing. */
+        internal suspend fun syncExternalAchievements(appId: Int, dir: File) {
+            val lines = try {
+                ExternalAchievements.sync(appId, dir)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Achievements of external game %d failed", appId)
+                listOf(ExternalAchievements.FAILED)
+            }
+            writeExternalResult(dir, ExternalAchievements.RESULT, lines.joinToString("\n"))
         }
 
         /** The game's window came to the front or left it (another app, the home screen): it snoozes meanwhile. */
@@ -4843,6 +4863,23 @@ class SteamService : Service(), IChallengeUrlChanged {
                             "${SyncResult.UnknownFail.name} 0 0 0"
                         }
                         writeExternalCloudResult(dir, line)
+                        stopIfUnused()
+                    }
+                }
+            }
+            ExternalAchievements.ACTION -> {
+                val appId = intent.getIntExtra(EXTRA_APP_ID, 0)
+                val dir = externalCloudDir(applicationInfo.dataDir.let(::File), intent.getStringExtra(EXTRA_CLOUD_DIR))
+                if (appId <= 0 || dir == null) {
+                    Timber.w("Achievements of an external game: no app id, or no directory of GameNative's own")
+                    if (!isRunning) {
+                        stopIfUnused()
+                        return START_NOT_STICKY
+                    }
+                } else {
+                    File(dir, ExternalAchievements.RESULT).delete()
+                    scope.launch {
+                        syncExternalAchievements(appId, dir)
                         stopIfUnused()
                     }
                 }
