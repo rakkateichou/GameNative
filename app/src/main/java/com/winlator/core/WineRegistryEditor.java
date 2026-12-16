@@ -8,9 +8,13 @@ import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.Closeable;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -22,6 +26,8 @@ public class WineRegistryEditor implements Closeable {
     private final File file;
     private final File cloneFile;
     private boolean modified = false;
+    // false when the registry could not be cloned: every edit is skipped and close() leaves the file alone
+    private boolean ready = true;
     private boolean createKeyIfNotExist = true;
     private int lastParentKeyPosition = 0;
     private String lastParentKey = "";
@@ -71,7 +77,33 @@ public class WineRegistryEditor implements Closeable {
                 Log.e("WineRegistryEditor", "Failed to set up editor: " + e);
             }
         }
-        else FileUtils.copy(file, cloneFile);
+        else if (!cloneRegistry(file, cloneFile)) {
+            ready = false;
+            cloneFile.delete();
+            Log.e("WineRegistryEditor", "Could not copy " + file + ", leaving it untouched");
+        }
+    }
+
+    /**
+     * Copies with plain streams rather than FileUtils.copy: a FileChannel transfer is aborted by a
+     * thread interrupt (a cancelled launch), and close() used to commit the shortened clone over
+     * the registry, dropping every key past the cut.
+     */
+    static boolean cloneRegistry(File source, File target) {
+        try (InputStream in = new FileInputStream(source); OutputStream out = new FileOutputStream(target)) {
+            byte[] buffer = new byte[StreamUtils.BUFFER_SIZE];
+            int count;
+            while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
+            return true;
+        }
+        catch (IOException e) {
+            Log.e("WineRegistryEditor", "Failed to copy " + source + ": " + e);
+            return false;
+        }
+    }
+
+    public boolean isReady() {
+        return ready;
     }
 
     private static String escape(String str) {
@@ -91,7 +123,7 @@ public class WineRegistryEditor implements Closeable {
 
     @Override
     public void close() {
-        if (modified && cloneFile.exists()) {
+        if (ready && modified && cloneFile.exists()) {
             cloneFile.renameTo(file);
         }
         else cloneFile.delete();
@@ -236,6 +268,7 @@ public class WineRegistryEditor implements Closeable {
     }
 
     private String getRawValue(String key, String name) {
+        if (!ready) return null;
         lastParentKeyPosition = 0;
         Location keyLocation = getKeyLocation(key);
         if (keyLocation == null) return null;
@@ -256,6 +289,7 @@ public class WineRegistryEditor implements Closeable {
     }
 
     private void setRawValue(String key, String name, String value) {
+        if (!ready) return;
         resetLastParentKeyPositionIfNeed(key);
 
         Location keyLocation = getKeyLocation(key);
@@ -305,6 +339,7 @@ public class WineRegistryEditor implements Closeable {
     }
 
     private void setRawValues(String key, String[]... items) {
+        if (!ready) return;
         int i;
         String str;
         Location keyLocation = getKeyLocation(key);
@@ -422,6 +457,7 @@ public class WineRegistryEditor implements Closeable {
     }
 
     public void removeValue(String key, String name) {
+        if (!ready) return;
         lastParentKeyPosition = 0;
         Location keyLocation = getKeyLocation(key);
         if (keyLocation == null) return;
@@ -436,6 +472,7 @@ public class WineRegistryEditor implements Closeable {
     }
 
     public boolean removeKey(String key, boolean removeTree) {
+        if (!ready) return false;
         lastParentKeyPosition = 0;
         boolean removed = false;
         if (removeTree) {
