@@ -2,6 +2,7 @@ package app.gamenative.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.*
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -119,6 +120,8 @@ fun BootingSplash(
     bootAd: BootAdItem? = null,
     onAbort: (() -> Unit)? = null,
     onDismissAd: ((optOut: Boolean) -> Unit)? = null,
+    // false when the splash comes up over a screen it must hide at once (a launch from another app)
+    fadeInOnShow: Boolean = true,
 ) {
     val skipAction = LaunchSkip.action.collectAsStateWithLifecycle().value
 
@@ -189,7 +192,7 @@ fun BootingSplash(
 
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(animationSpec = tween(durationMillis = 400)),
+        enter = if (fadeInOnShow) fadeIn(animationSpec = tween(durationMillis = 400)) else EnterTransition.None,
         exit = fadeOut(animationSpec = tween(durationMillis = 300)),
     ) {
         // Animations only run while visible (inside AnimatedVisibility scope)
