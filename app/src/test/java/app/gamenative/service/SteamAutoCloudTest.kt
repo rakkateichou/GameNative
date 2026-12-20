@@ -65,6 +65,12 @@ import java.nio.file.Path
 import java.util.EnumSet
 import java.util.concurrent.CompletableFuture
 
+/**
+ * The C: drive folder of the test prefix. Wine names it "c:", which Windows can't create, so on a Windows host
+ * the tests use "c_"; the code under test only sees the paths makePrefixToPath gives it.
+ */
+private val C_DRIVE = if (File.separatorChar == '\\') "c_" else "c:"
+
 @RunWith(RobolectricTestRunner::class)
 // relies on what PluviaApp.onCreate initialises (PrefManager, DownloadService paths)
 @Config(application = PluviaApp::class)
@@ -119,7 +125,7 @@ class SteamAutoCloudTest {
         wineprefix.mkdirs()
         val dosDevices = File(wineprefix, "dosdevices")
         dosDevices.mkdirs()
-        val cDrive = File(dosDevices, "c:")
+        val cDrive = File(dosDevices, C_DRIVE)
         cDrive.mkdirs()
         val users = File(cDrive, "users")
         users.mkdirs()
@@ -313,7 +319,7 @@ class SteamAutoCloudTest {
                     val imageFs = ImageFs.find(context)
                     val wineprefix = File(imageFs.wineprefix)
                     val dosDevices = File(wineprefix, "dosdevices")
-                    val cDrive = File(dosDevices, "c:")
+                    val cDrive = File(dosDevices, C_DRIVE)
                     val users = File(cDrive, "users")
                     val xuser = File(users, "xuser")
                     val documents = File(xuser, "Documents")
@@ -574,7 +580,7 @@ class SteamAutoCloudTest {
                     val imageFs = ImageFs.find(context)
                     val wineprefix = File(imageFs.wineprefix)
                     val dosDevices = File(wineprefix, "dosdevices")
-                    val cDrive = File(dosDevices, "c:")
+                    val cDrive = File(dosDevices, C_DRIVE)
                     val users = File(cDrive, "users")
                     val xuser = File(users, "xuser")
                     val documents = File(xuser, "Documents")
@@ -713,7 +719,7 @@ class SteamAutoCloudTest {
                     val imageFs = ImageFs.find(context)
                     val wineprefix = File(imageFs.wineprefix)
                     val dosDevices = File(wineprefix, "dosdevices")
-                    val cDrive = File(dosDevices, "c:")
+                    val cDrive = File(dosDevices, C_DRIVE)
                     val users = File(cDrive, "users")
                     val xuser = File(users, "xuser")
                     val documents = File(xuser, "Documents")
@@ -838,7 +844,7 @@ class SteamAutoCloudTest {
                     val imageFs = ImageFs.find(context)
                     val wineprefix = File(imageFs.wineprefix)
                     val dosDevices = File(wineprefix, "dosdevices")
-                    val cDrive = File(dosDevices, "c:")
+                    val cDrive = File(dosDevices, C_DRIVE)
                     val users = File(cDrive, "users")
                     val xuser = File(users, "xuser")
                     val documents = File(xuser, "Documents")
@@ -880,7 +886,7 @@ class SteamAutoCloudTest {
         val imageFs = ImageFs.find(context)
         val wineprefix = File(imageFs.wineprefix)
         val dosDevices = File(wineprefix, "dosdevices")
-        val cDrive = File(dosDevices, "c:")
+        val cDrive = File(dosDevices, C_DRIVE)
         val users = File(cDrive, "users")
         val xuser = File(users, "xuser")
 
@@ -1095,7 +1101,7 @@ class SteamAutoCloudTest {
                     val imageFs = ImageFs.find(context)
                     val wineprefix = File(imageFs.wineprefix)
                     val dosDevices = File(wineprefix, "dosdevices")
-                    val cDrive = File(dosDevices, "c:")
+                    val cDrive = File(dosDevices, C_DRIVE)
                     val users = File(cDrive, "users")
                     val xuser = File(users, "xuser")
                     val documents = File(xuser, "Documents")
@@ -2240,7 +2246,7 @@ class SteamAutoCloudTest {
             "WinMyDocuments" -> {
                 val imageFs = ImageFs.find(context)
                 val wineprefix = File(imageFs.wineprefix)
-                File(wineprefix, "dosdevices/c:/users/xuser/Documents").absolutePath
+                File(wineprefix, "dosdevices/$C_DRIVE/users/xuser/Documents").absolutePath
             }
             else -> tempDir.absolutePath
         }
