@@ -629,6 +629,30 @@ class SteamService : Service(), IChallengeUrlChanged {
             instance?._isHandlingConflict?.set(false)
         }
 
+        /**
+         * After a logon, tells Steam again which game is running, unless another session of the account took
+         * the game over (LoggedInElsewhere, with the Play anyway / Cancel dialog up). Announcing it then took
+         * Steam's playing session back, Steam logged this session off again, and the reconnect announced it
+         * again: a loop that knocked the other device's game out every few seconds. The game is announced
+         * once the user picks Play anyway ([kickPlayingSession]); Cancel ends it.
+         */
+        internal fun resendActiveGameAfterLogon() {
+            val service = instance ?: return
+            val activeGame = ActiveGameRegistry.get()
+            if (activeGame == null) {
+                Timber.d("No active game session to re-send after Steam reconnect")
+                return
+            }
+            if (service._isHandlingConflict.get()) {
+                Timber.i("Not re-sending appId=%d after Steam reconnect: another session is playing", activeGame.appId)
+                return
+            }
+            Timber.i("Re-sending active game session for appId=%d after Steam reconnect", activeGame.appId)
+            service.scope.launch {
+                if (!playtimePaused) notifyRunningProcesses(activeGame)
+            }
+        }
+
         private val serverListPath: String
             get() = Paths.get(DownloadService.baseCacheDirPath, "server_list.bin").pathString
 
@@ -1349,7 +1373,11 @@ class SteamService : Service(), IChallengeUrlChanged {
                 // Wait for PlayingSessionStateCallback to indicate unblocked
                 val deadline = System.currentTimeMillis() + 5000
                 while (System.currentTimeMillis() < deadline) {
-                    if (instance?._isPlayingBlocked?.value == false) return@withContext true
+                    if (instance?._isPlayingBlocked?.value == false) {
+                        // the logons during the conflict left the running game unannounced
+                        ActiveGameRegistry.get()?.let { if (!playtimePaused) notifyRunningProcesses(it) }
+                        return@withContext true
+                    }
                     delay(100)
                 }
                 false
@@ -5469,15 +5497,7 @@ class SteamService : Service(), IChallengeUrlChanged {
                 // Tell steam we're online, this allows friends to update.
                 _steamFriends?.setPersonaState(PrefManager.personaState)
 
-                val activeGame = ActiveGameRegistry.get()
-                if (activeGame != null) {
-                    Timber.i("Re-sending active game session for appId=%d after Steam reconnect", activeGame.appId)
-                    scope.launch {
-                        if (!playtimePaused) notifyRunningProcesses(activeGame)
-                    }
-                } else {
-                    Timber.d("No active game session to re-send after Steam reconnect")
-                }
+                resendActiveGameAfterLogon()
 
                 notificationHelper.notify("Connected")
 
