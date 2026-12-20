@@ -630,11 +630,11 @@ class SteamService : Service(), IChallengeUrlChanged {
         }
 
         /**
-         * After a logon, tells Steam again which game is running, unless another session of the account took
-         * the game over (LoggedInElsewhere, with the Play anyway / Cancel dialog up). Announcing it then took
-         * Steam's playing session back, Steam logged this session off again, and the reconnect announced it
-         * again: a loop that knocked the other device's game out every few seconds. The game is announced
-         * once the user picks Play anyway ([kickPlayingSession]); Cancel ends it.
+         * After a logon, tells Steam again which game is running, unless another session of the account is
+         * playing (LoggedInElsewhere, or Steam's playing state says so). Announcing it then took Steam's playing
+         * session back, Steam logged this session off again, and the reconnect announced it again: a loop that
+         * knocked the other device's game out every few seconds. The game is announced again once Steam says
+         * the other session stopped or was kicked ([updatePlayingBlocked]).
          */
         internal fun resendActiveGameAfterLogon() {
             val service = instance ?: return
@@ -643,14 +643,42 @@ class SteamService : Service(), IChallengeUrlChanged {
                 Timber.d("No active game session to re-send after Steam reconnect")
                 return
             }
-            if (service._isHandlingConflict.get()) {
+            if (service._isPlayingBlocked.value) {
                 Timber.i("Not re-sending appId=%d after Steam reconnect: another session is playing", activeGame.appId)
                 return
             }
-            Timber.i("Re-sending active game session for appId=%d after Steam reconnect", activeGame.appId)
-            service.scope.launch {
-                if (!playtimePaused) notifyRunningProcesses(activeGame)
+            reannounceActiveGame("Steam reconnected")
+        }
+
+        /** Tells Steam again that the active game is being played, unless its playtime is paused. */
+        private fun reannounceActiveGame(why: String) {
+            val game = ActiveGameRegistry.get() ?: return
+            if (game === externalGame) {
+                Timber.i("%s, telling Steam appId=%d is being played", why, game.appId)
+                sendExternalGameUpdate(game)
+                return
             }
+            instance?.scope?.launch {
+                if (playtimePaused) return@launch
+                Timber.i("%s, telling Steam appId=%d is being played", why, game.appId)
+                notifyRunningProcesses(game)
+            }
+        }
+
+        /**
+         * Steam's playing state for the account: [blocked] while another session plays a game. When that ends
+         * (it quit, or Play anyway kicked it) the game running here is announced again, since nothing announced
+         * it while blocked.
+         */
+        internal fun updatePlayingBlocked(blocked: Boolean) {
+            val service = instance ?: return
+            val wasBlocked = service._isPlayingBlocked.value
+            service._isPlayingBlocked.value = blocked
+            if (blocked) return
+            if (wasBlocked) reannounceActiveGame("No other session is playing")
+            // a conflict noticed while no game ran here had no dialog to clear it, and the flag silences the
+            // disconnect events and the next LoggedInElsewhere dialog
+            if (PluviaApp.xEnvironment == null) service._isHandlingConflict.set(false)
         }
 
         private val serverListPath: String
@@ -1373,13 +1401,12 @@ class SteamService : Service(), IChallengeUrlChanged {
                 // Wait for PlayingSessionStateCallback to indicate unblocked
                 val deadline = System.currentTimeMillis() + 5000
                 while (System.currentTimeMillis() < deadline) {
-                    if (instance?._isPlayingBlocked?.value == false) {
-                        // the logons during the conflict left the running game unannounced
-                        ActiveGameRegistry.get()?.let { if (!playtimePaused) notifyRunningProcesses(it) }
-                        return@withContext true
-                    }
+                    if (instance?._isPlayingBlocked?.value == false) return@withContext true
                     delay(100)
                 }
+                // No answer, for example because the other session had already stopped: the user chose to play
+                // here, so the game isn't held back any longer
+                updatePlayingBlocked(false)
                 false
             } catch (_: Exception) {
                 false
@@ -3417,6 +3444,10 @@ class SteamService : Service(), IChallengeUrlChanged {
                 if (!playtimePaused) return@launch
                 playtimePaused = false
                 val game = ActiveGameRegistry.get() ?: return@launch
+                if (instance?._isPlayingBlocked?.value == true) {
+                    Timber.i("Game resumed while another session plays, appId=%d waits for it", game.appId)
+                    return@launch
+                }
                 Timber.i("Game resumed, telling Steam appId=%d is being played again", game.appId)
                 notifyRunningProcesses(game)
             }
@@ -3632,8 +3663,12 @@ class SteamService : Service(), IChallengeUrlChanged {
             externalGameAway = away
             if (externalGameSnoozed == wasSnoozed) return
             if (!externalGameSnoozed) {
-                Timber.i("%s, telling Steam appId=%d is being played again", why, game.appId)
                 ActiveGameRegistry.set(game)
+                if (instance?._isPlayingBlocked?.value == true) {
+                    Timber.i("%s while another session plays, appId=%d waits for it", why, game.appId)
+                    return
+                }
+                Timber.i("%s, telling Steam appId=%d is being played again", why, game.appId)
                 sendExternalGameUpdate(game)
             } else {
                 Timber.i("%s, telling Steam appId=%d is no longer being played", why, game.appId)
@@ -5680,6 +5715,8 @@ class SteamService : Service(), IChallengeUrlChanged {
                 }
                 reconnect()
             } else {
+                // a game running outside GameNative has no dialog: it waits until the other session stops
+                if (ActiveGameRegistry.get() != null) _isPlayingBlocked.value = true
                 PluviaApp.events.emit(SteamEvent.ForceCloseApp)
                 reconnect()
             }
@@ -5690,7 +5727,7 @@ class SteamService : Service(), IChallengeUrlChanged {
 
     private fun onPlayingSessionState(callback: PlayingSessionStateCallback) {
         Timber.d("onPlayingSessionState: blocked=${callback.isPlayingBlocked} remoteAppId=${callback.playingAppID}")
-        _isPlayingBlocked.value = callback.isPlayingBlocked
+        updatePlayingBlocked(callback.isPlayingBlocked)
 
         if (!callback.isPlayingBlocked) return
 
