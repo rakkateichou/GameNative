@@ -2318,9 +2318,9 @@ class SteamAutoCloudTest {
         // local files exist (from setUp)
         assertTrue("Precondition: local save files exist", saveFilesDir.listFiles()!!.isNotEmpty())
 
-        // cloud is ahead
+        // cloud is ahead, with saves from another device
         every { mockSteamCloud.getAppFileListChange(any(), any(), any()) } returns
-            CompletableFuture.completedFuture(makeCloudFileChangeList(cloudChangeNumber = 5))
+            CompletableFuture.completedFuture(cloudWithOtherSaves(cloudChangeNumber = 5))
 
         val testApp = db.steamAppDao().findApp(steamAppId)!!
         val result = SteamAutoCloud.syncUserFiles(
@@ -2728,7 +2728,7 @@ class SteamAutoCloudTest {
         assertTrue("Precondition: local save files exist", saveFilesDir.listFiles()!!.isNotEmpty())
 
         every { mockSteamCloud.getAppFileListChange(any(), any(), any()) } returns
-            CompletableFuture.completedFuture(makeCloudFileChangeList(cloudChangeNumber = 3))
+            CompletableFuture.completedFuture(cloudWithOtherSaves(cloudChangeNumber = 3))
 
         val testApp = db.steamAppDao().findApp(steamAppId)!!
         val result = SteamAutoCloud.syncUserFiles(
@@ -2790,7 +2790,7 @@ class SteamAutoCloudTest {
         // cloud same CN — enters == branch, but cacheIsAbsentOrEmpty forces effectiveLocalChangeNumber = -1
         // which makes -1 < cn → enters < branch → isCacheCleared fires
         every { mockSteamCloud.getAppFileListChange(any(), any(), any()) } returns
-            CompletableFuture.completedFuture(makeCloudFileChangeList(cloudChangeNumber = cn))
+            CompletableFuture.completedFuture(cloudWithOtherSaves(cloudChangeNumber = cn))
 
         val testApp = db.steamAppDao().findApp(steamAppId)!!
         val result = SteamAutoCloud.syncUserFiles(
@@ -2821,7 +2821,7 @@ class SteamAutoCloudTest {
         assertTrue("Precondition: local save files exist", saveFilesDir.listFiles()!!.isNotEmpty())
 
         every { mockSteamCloud.getAppFileListChange(any(), any(), any()) } returns
-            CompletableFuture.completedFuture(makeCloudFileChangeList(cloudChangeNumber = localCn + 1))
+            CompletableFuture.completedFuture(cloudWithOtherSaves(cloudChangeNumber = localCn + 1))
 
         val testApp = db.steamAppDao().findApp(steamAppId)!!
         val result = SteamAutoCloud.syncUserFiles(
@@ -2910,6 +2910,13 @@ class SteamAutoCloudTest {
         assertEquals(SyncResult.Conflict, result!!.syncResult)
         assertEquals(localCn, db.appChangeNumbersDao().getByAppId(steamAppId)!!.changeNumber)
     }
+
+    /** A full cloud listing holding another device's saves: the local files, SaveData_0.sav with other content. */
+    private fun cloudWithOtherSaves(cloudChangeNumber: Long) = makeCloudFileChangeList(
+        cloudChangeNumber = cloudChangeNumber,
+        files = olderCloudFiles(),
+        pathPrefixes = listOf(saveGamesPrefix),
+    )
 
     /** Cloud file list for the current local saves, with SaveData_0.sav holding older content. */
     private fun olderCloudFiles(): List<AppFileInfo> = saveFilesDir.listFiles()!!.map { file ->
@@ -3306,6 +3313,39 @@ class SteamAutoCloudTest {
             5L,
             rehydratedCn!!.changeNumber,
         )
+    }
+
+    // ── No cache, local saves, and a cloud that holds nothing ──
+    // Cuphead and CLANNAD on the Thor: GameNative had no cache for them, the saves were on the device, and
+    // Steam's full listing had 0 files. That was reported as a conflict against a 1970 remote save, and its
+    // "Keep remote" deletes every local save. With nothing in the cloud the local saves just go up.
+    @Test
+    fun dbCleared_cloudEmpty_uploadsLocalSaves_noConflict() = runBlocking {
+        db.appChangeNumbersDao().deleteByAppId(steamAppId)
+        db.appFileChangeListsDao().deleteByAppId(steamAppId)
+        val localFiles = saveFilesDir.listFiles()!!.associate { it.name to it.readBytes() }
+        assertTrue("Precondition: local save files exist", localFiles.isNotEmpty())
+
+        every { mockSteamCloud.getAppFileListChange(any(), any(), any()) } returns
+            CompletableFuture.completedFuture(makeCloudFileChangeList(cloudChangeNumber = 3))
+
+        val testApp = db.steamAppDao().findApp(steamAppId)!!
+        val result = SteamAutoCloud.syncUserFiles(
+            appInfo = testApp,
+            clientId = clientId,
+            steamInstance = mockSteamService,
+            steamCloud = mockSteamCloud,
+            preferredSave = SaveLocation.None,
+            prefixToPath = makePrefixToPath(),
+        ).await()
+
+        assertNotNull(result)
+        assertNotEquals("an empty cloud is no conflict", SyncResult.Conflict, result!!.syncResult)
+        assertNull("no conflict dialog", result.conflictUfsVersion)
+        assertEquals("every local save goes up", localFiles.size, result.filesUploaded)
+        localFiles.forEach { (name, content) ->
+            assertArrayEquals("$name stays as it was", content, File(saveFilesDir, name).readBytes())
+        }
     }
 
     // ── Reconciliation of never-synced cloud files ───────────────────────

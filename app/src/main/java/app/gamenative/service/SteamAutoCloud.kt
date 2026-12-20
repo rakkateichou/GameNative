@@ -1219,8 +1219,14 @@ object SteamAutoCloud {
                     }.inWholeMicroseconds
 
                     val hasUncachedLocalFiles = cacheIsAbsentOrEmpty && allLocalUserFiles.isNotEmpty()
+                    // a full listing (no cache, so asked from change number 0) without a single file: the
+                    // cloud holds nothing, so the local files are the only save and there's nothing to
+                    // choose between. Asking offered "Keep remote" against an empty 1970 save, which
+                    // deletes every local save.
+                    val uploadToEmptyCloud = hasUncachedLocalFiles &&
+                        !appFileListChange.isOnlyDelta && appFileListChange.files.isEmpty()
                     var rehydratedSilently = false
-                    if (hasUncachedLocalFiles) {
+                    if (hasUncachedLocalFiles && !uploadToEmptyCloud) {
                         // no cache but local files exist. before declaring conflict,
                         // check if local state is byte-identical to remote — this is
                         // the "cache-wiped by destructive migration, nothing actually
@@ -1264,6 +1270,9 @@ object SteamAutoCloud {
 
                     if (rehydratedSilently) {
                         // nothing to do — cache is now consistent with cloud
+                    } else if (uploadToEmptyCloud) {
+                        Timber.i("Cache absent and the cloud has no files, uploading the local saves")
+                        uploadUserFiles(parentScope, false).await()
                     } else if (!hasLocalChanges) {
                         // we can safely download the new changes since no changes have been
                         // made locally
