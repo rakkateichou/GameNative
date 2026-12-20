@@ -1219,12 +1219,12 @@ object SteamAutoCloud {
                     }.inWholeMicroseconds
 
                     val hasUncachedLocalFiles = cacheIsAbsentOrEmpty && allLocalUserFiles.isNotEmpty()
-                    // a full listing (no cache, so asked from change number 0) without a single file: the
-                    // cloud holds nothing, so the local files are the only save and there's nothing to
-                    // choose between. Asking offered "Keep remote" against an empty 1970 save, which
-                    // deletes every local save.
-                    val uploadToEmptyCloud = hasUncachedLocalFiles &&
-                        !appFileListChange.isOnlyDelta && appFileListChange.files.isEmpty()
+                    // a full listing (no cache, so asked from change number 0) without a single stored file
+                    // (deleted ones are listed too): the cloud holds nothing, so the local files are the only
+                    // save and there's nothing to choose between. Asking offered "Keep remote" against an
+                    // empty 1970 save, which deletes every local save.
+                    val uploadToEmptyCloud = hasUncachedLocalFiles && !appFileListChange.isOnlyDelta &&
+                        appFileListChange.files.none { it.persistState.number == 0 }
                     var rehydratedSilently = false
                     if (hasUncachedLocalFiles && !uploadToEmptyCloud) {
                         // no cache but local files exist. before declaring conflict,

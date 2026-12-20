@@ -24,6 +24,7 @@ import app.gamenative.service.DownloadService
 import app.gamenative.service.SteamService
 import com.winlator.container.Container
 import com.winlator.xenvironment.ImageFs
+import `in`.dragonbra.javasteam.protobufs.steamclient.Enums.ECloudStoragePersistState
 import `in`.dragonbra.javasteam.steam.handlers.steamcloud.AppFileChangeList
 import `in`.dragonbra.javasteam.steam.handlers.steamcloud.AppFileInfo
 import `in`.dragonbra.javasteam.steam.handlers.steamcloud.SteamCloud
@@ -3093,6 +3094,7 @@ class SteamAutoCloudTest {
         val cloudContent = "remote save after update".toByteArray()
         val cloudSha = sha1(cloudContent)
         val mockFile = mock<AppFileInfo>()
+        whenever(mockFile.persistState).thenReturn(ECloudStoragePersistState.k_ECloudStoragePersistStatePersisted)
         whenever(mockFile.filename).thenReturn("SaveData_0.sav")
         whenever(mockFile.shaFile).thenReturn(cloudSha)
         whenever(mockFile.pathPrefixIndex).thenReturn(0)
@@ -3259,6 +3261,7 @@ class SteamAutoCloudTest {
 
         val cloudFiles = localFiles.map { (name, content) ->
             val m = mock<AppFileInfo>()
+            whenever(m.persistState).thenReturn(ECloudStoragePersistState.k_ECloudStoragePersistStatePersisted)
             whenever(m.filename).thenReturn(name)
             whenever(m.shaFile).thenReturn(sha1(content))
             whenever(m.pathPrefixIndex).thenReturn(0)
@@ -3348,6 +3351,39 @@ class SteamAutoCloudTest {
         }
     }
 
+    // ── No cache, local saves, and a cloud whose files were all deleted ──
+    // A full listing names deleted files too. They're no saves, so the local ones still just go up.
+    @Test
+    fun dbCleared_cloudOnlyDeletedFiles_uploadsLocalSaves_noConflict() = runBlocking {
+        db.appChangeNumbersDao().deleteByAppId(steamAppId)
+        db.appFileChangeListsDao().deleteByAppId(steamAppId)
+        val localCount = saveFilesDir.listFiles()!!.size
+        val deleted = cloudFile(
+            "SaveData_0.sav",
+            "deleted save".toByteArray(),
+            ECloudStoragePersistState.k_ECloudStoragePersistStateDeleted,
+        )
+
+        every { mockSteamCloud.getAppFileListChange(any(), any(), any()) } returns
+            CompletableFuture.completedFuture(
+                makeCloudFileChangeList(cloudChangeNumber = 4, files = listOf(deleted), pathPrefixes = listOf(saveGamesPrefix)),
+            )
+
+        val testApp = db.steamAppDao().findApp(steamAppId)!!
+        val result = SteamAutoCloud.syncUserFiles(
+            appInfo = testApp,
+            clientId = clientId,
+            steamInstance = mockSteamService,
+            steamCloud = mockSteamCloud,
+            preferredSave = SaveLocation.None,
+            prefixToPath = makePrefixToPath(),
+        ).await()
+
+        assertNotNull(result)
+        assertNotEquals("a cloud of deleted files is no conflict", SyncResult.Conflict, result!!.syncResult)
+        assertEquals("every local save goes up", localCount, result.filesUploaded)
+    }
+
     // ── Reconciliation of never-synced cloud files ───────────────────────
     // The offline-first-boot bug: an upload-only sync stamps the local change
     // number to match the cloud's without downloading, so cloud-only files are
@@ -3390,8 +3426,13 @@ class SteamAutoCloudTest {
         whenever(mockConfig.httpClient).thenReturn(mockHttpClient)
     }
 
-    private fun cloudFile(filename: String, content: ByteArray): AppFileInfo {
+    private fun cloudFile(
+        filename: String,
+        content: ByteArray,
+        persistState: ECloudStoragePersistState = ECloudStoragePersistState.k_ECloudStoragePersistStatePersisted,
+    ): AppFileInfo {
         val m = mock<AppFileInfo>()
+        whenever(m.persistState).thenReturn(persistState)
         whenever(m.filename).thenReturn(filename)
         whenever(m.shaFile).thenReturn(sha1(content))
         whenever(m.pathPrefixIndex).thenReturn(0)
