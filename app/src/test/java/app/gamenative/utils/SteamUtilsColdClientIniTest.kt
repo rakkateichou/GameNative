@@ -147,4 +147,31 @@ class SteamUtilsColdClientIniTest {
         assertTrue(config.exeCommandLine, config.exeCommandLine.contains("--mods basemod"))
         assertTrue(config.exeCommandLine, config.exeCommandLine.endsWith(" -config -windowed"))
     }
+
+    private val loader = "winhandler.exe \"C:\\\\Program Files (x86)\\\\Steam\\\\steamclient_loader_x64.exe\""
+
+    @Test
+    fun `the loader does not get the container's arguments a second time`() {
+        // the ini's ExeCommandLine carries them, and the loader appends its own command line to that
+        assertEquals("", SteamUtils.argumentsAfterStartCommand(loader, "mages_sgate", "mages_sgate"))
+        assertEquals("", SteamUtils.argumentsAfterStartCommand(loader, "-config -windowed", " -config -windowed "))
+    }
+
+    @Test
+    fun `the loader still gets a launch request's own arguments`() {
+        assertEquals(" -console", SteamUtils.argumentsAfterStartCommand(loader, "-console", "mages_sgate"))
+    }
+
+    @Test
+    fun `a game started without the loader gets the container's arguments`() {
+        assertEquals(
+            " mages_sgate",
+            SteamUtils.argumentsAfterStartCommand("winhandler.exe \"D:/Game.exe\"", "mages_sgate", "mages_sgate"),
+        )
+    }
+
+    @Test
+    fun `no arguments add nothing`() {
+        assertEquals("", SteamUtils.argumentsAfterStartCommand(loader, "", ""))
+    }
 }

@@ -559,6 +559,22 @@ object SteamUtils {
         )
     }
 
+    /**
+     * What follows the start command: " <execArgs>", or nothing. ColdClientLoader starts the game with its ini's
+     * ExeCommandLine (the container's arguments, see [writeColdClientIni]) and appends its own command line, so
+     * the same arguments passed to the loader too reached the game twice: "Game.exe mages_sgate mages_sgate",
+     * which STEINS;GATE refuses with "Please launch from launcher". Arguments other than the container's own
+     * (a launch request's) still go to the loader.
+     */
+    internal fun argumentsAfterStartCommand(startCommand: String, execArgs: String, containerExecArgs: String): String {
+        if (execArgs.isEmpty()) return ""
+        val coldClient = startCommand.contains(COLD_CLIENT_LOADER, ignoreCase = true)
+        if (coldClient && execArgs.trim() == sanitizeColdClientArgumentText(containerExecArgs)) return ""
+        return " $execArgs"
+    }
+
+    private const val COLD_CLIENT_LOADER = "steamclient_loader_x64.exe"
+
     /** Like Steam: a launch config's arguments only go to that config's own executable. */
     internal fun launchConfigArguments(launchInfo: LaunchInfo?, exePath: String): String {
         val info = launchInfo ?: return ""
