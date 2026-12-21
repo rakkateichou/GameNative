@@ -1,5 +1,6 @@
 package app.gamenative.service
 
+import app.gamenative.ui.util.AchievementNotification
 import com.google.protobuf.ByteString
 import `in`.dragonbra.javasteam.enums.EResult
 import `in`.dragonbra.javasteam.steam.handlers.steamuserstats.AchievementBlocks
@@ -146,13 +147,77 @@ class ExternalAchievementsTest {
         assertEquals("${ExternalAchievements.FAILED}\n", result.readText())
     }
 
+    private val now = 1800000600L
+    private val announced = mutableListOf<AchievementNotification>()
+    private suspend fun syncAnnouncing() = ExternalAchievements.sync(cult, dir, nowS = { now }, announce = { announced += it })
+
+    @Test
+    fun `a recent unlock Steam takes pops up with its name and icon`() = runTest {
+        steamStores()
+        unlocked("LAST ${now - 5}", "NEW ${now - 30}")
+
+        assertEquals("OK 2 0", syncAnnouncing().first())
+        assertEquals(
+            "oldest first; English name and the icon under the app, else the name as it stands",
+            listOf(
+                AchievementNotification("Brand new", "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/$cult/new.jpg"),
+                AchievementNotification("The last", null),
+            ),
+            announced,
+        )
+    }
+
+    @Test
+    fun `catch-ups, refusals and what Steam had don't pop up`() = runTest {
+        steamStores(refused = setOf("LAST"))
+        unlocked("FIRST ${now - 5}", "NEW ${now - ExternalAchievements.POPUP_WITHIN_S - 1}", "LAST ${now - 5}")
+        assertEquals("Failed 1 0", syncAnnouncing().first())
+        assertEquals("NEW went to Steam, but from an old session", emptyList<AchievementNotification>(), announced)
+
+        steamStores()
+        unlocked("LAST 0")
+        assertEquals("OK 1 0", syncAnnouncing().first())
+        assertEquals("a port's list from before it had times", emptyList<AchievementNotification>(), announced)
+    }
+
+    @Test
+    fun `which unlocks pop up`() {
+        val unlocks = mapOf("a" to now - 20, "b" to now - 700, "c" to now + 30, "d" to 0L, "e" to now - 10)
+        assertEquals(listOf("a", "e", "c"), ExternalAchievements.popups(listOf("a", "b", "c", "d", "e", "f"), unlocks, now))
+        assertEquals("a clock far ahead is no recent unlock", emptyList<String>(), ExternalAchievements.popups(listOf("a"), mapOf("a" to now + 600), now))
+    }
+
+    @Test
+    fun `a preview shows the popup and unlocks nothing`() = runTest {
+        steamStores()
+        assertEquals(listOf("Preview 0 0"), ExternalAchievements.preview(cult, "NEW") { announced += it })
+        assertEquals(listOf(AchievementNotification("Brand new", "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/$cult/new.jpg")), announced)
+
+        assertEquals(listOf("Unknown 0 1"), ExternalAchievements.preview(cult, "platinum") { announced += it })
+        assertEquals(1, announced.size)
+        coVerify(exactly = 0) { SteamService.storeAchievementUnlocks(any(), any(), any(), any()) }
+        assertEquals(mapOf(1 to 0b001), bits.toMap())
+
+        every { SteamService.isLoggedIn } returns false
+        assertEquals(listOf(ExternalAchievements.OFFLINE), ExternalAchievements.preview(cult, "NEW", logonWaitMs = 1_000L) { announced += it })
+    }
+
+    @Test
+    fun `names and icons are read from the schema`() {
+        val shown = ExternalAchievements.shown(schema())
+        assertEquals(ExternalAchievements.Shown("Brand new", "new.jpg"), shown["NEW"])
+        assertEquals(ExternalAchievements.Shown("The last", null), shown["LAST"])
+        assertEquals("no display: its name on Steam", ExternalAchievements.Shown("FIRST", null), shown["FIRST"])
+        assertEquals(setOf("FIRST", "RESET", "NEW", "LAST"), shown.keys)
+    }
+
     @Test
     fun `places are read from the schema, other stats left out`() {
         assertEquals(places, ExternalAchievements.blockBits(schema()))
         assertTrue(ExternalAchievements.blockBits(ByteArray(0)).isEmpty())
     }
 
-    /** Steam's binary schema: {app: {stats: {id: {type, bits: {bit: {name}}}}}}, with one plain number among them. */
+    /** Steam's binary schema: {app: {stats: {id: {type, bits: {bit: {name, display}}}}}}, with one plain number among them. */
     private fun schema(): ByteArray {
         val out = ByteArrayOutputStream()
         fun text(s: String) { out.write(s.toByteArray()); out.write(0) }
@@ -165,7 +230,16 @@ class ExternalAchievementsTest {
                         string("type", "4")
                         section("bits") {
                             places.filterValues { it.first == block }.forEach { (name, place) ->
-                                section("${place.second}") { string("name", name) }
+                                section("${place.second}") {
+                                    string("name", name)
+                                    when (name) {
+                                        "NEW" -> section("display") {
+                                            section("name") { string("french", "Tout neuf"); string("english", "Brand new") }
+                                            string("icon", "new.jpg")
+                                        }
+                                        "LAST" -> section("display") { string("name", "The last") }
+                                    }
+                                }
                             }
                         }
                     }

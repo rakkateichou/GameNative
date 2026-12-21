@@ -91,7 +91,7 @@ fun BoxScope.AchievementOverlay() {
 }
 
 @Composable
-private fun AchievementNotificationContent(notification: AchievementNotification) {
+internal fun AchievementNotificationContent(notification: AchievementNotification) {
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,

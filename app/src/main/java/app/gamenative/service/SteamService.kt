@@ -18,6 +18,8 @@ import android.os.IBinder
 import android.os.PowerManager
 import android.util.Base64
 import androidx.core.content.ContextCompat
+import app.gamenative.ui.component.ExternalAchievementPopup
+import app.gamenative.ui.util.AchievementNotification
 import app.gamenative.ui.data.Achievement
 import app.gamenative.ui.util.GameInviteNotificationManager
 import app.gamenative.ui.util.SnackbarManager
@@ -3638,10 +3640,17 @@ class SteamService : Service(), IChallengeUrlChanged {
             if (!tmp.renameTo(File(dir, name))) tmp.delete()
         }
 
-        /** [ExternalAchievements.ACTION]: the result always arrives, so the launcher needn't wait for nothing. */
-        internal suspend fun syncExternalAchievements(appId: Int, dir: File) {
+        /**
+         * [ExternalAchievements.ACTION]: the result always arrives, so the launcher needn't wait for nothing. With a
+         * [preview] name only that achievement's popup is shown.
+         */
+        internal suspend fun syncExternalAchievements(appId: Int, dir: File, preview: String? = null) {
             val lines = try {
-                ExternalAchievements.sync(appId, dir)
+                if (preview != null) {
+                    ExternalAchievements.preview(appId, preview, announce = ::announceExternalAchievements)
+                } else {
+                    ExternalAchievements.sync(appId, dir, announce = ::announceExternalAchievements)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -3649,6 +3658,12 @@ class SteamService : Service(), IChallengeUrlChanged {
                 listOf(ExternalAchievements.FAILED)
             }
             writeExternalResult(dir, ExternalAchievements.RESULT, lines.joinToString("\n"))
+        }
+
+        /** An external game's unlocks pop up over it, as GameNative isn't on screen. */
+        private fun announceExternalAchievements(notifications: List<AchievementNotification>) {
+            val context = instance?.applicationContext ?: return
+            ExternalAchievementPopup.show(context, notifications)
         }
 
         /** The game's window came to the front or left it (another app, the home screen): it snoozes meanwhile. */
@@ -4941,8 +4956,9 @@ class SteamService : Service(), IChallengeUrlChanged {
                     }
                 } else {
                     File(dir, ExternalAchievements.RESULT).delete()
+                    val preview = intent.getStringExtra(ExternalAchievements.EXTRA_PREVIEW)?.takeIf { it.isNotBlank() }
                     scope.launch {
-                        syncExternalAchievements(appId, dir)
+                        syncExternalAchievements(appId, dir, preview)
                         stopIfUnused()
                     }
                 }
