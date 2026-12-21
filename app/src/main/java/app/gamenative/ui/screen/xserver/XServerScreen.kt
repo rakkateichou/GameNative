@@ -4869,9 +4869,9 @@ private fun setupXEnvironment(
             }
         }
 
-        val startCommand = getWineStartCommand(context, appId, container, bootToContainer, testGraphics, appLaunchInfo, envVars, guestProgramLauncherComponent, gameSource, offline)
-        gameExecutable = "wine explorer /desktop=shell," + xServer.screenInfo + " " + startCommand +
-            SteamUtils.argumentsAfterStartCommand(startCommand, finalExecArgs, container.execArgs)
+        gameExecutable = "wine explorer /desktop=shell," + xServer.screenInfo + " " +
+            getWineStartCommand(context, appId, container, bootToContainer, testGraphics, appLaunchInfo, envVars, guestProgramLauncherComponent, gameSource, offline) +
+            SteamUtils.argumentsAfterStartCommand(finalExecArgs)
         preInstallCommands = PreInstallSteps.getPreInstallCommands(
             container,
             appId,

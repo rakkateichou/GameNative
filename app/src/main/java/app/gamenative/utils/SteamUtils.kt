@@ -529,18 +529,22 @@ object SteamUtils {
             """.trimIndent()
     }
 
+    /**
+     * The exe ColdClientLoader starts and what goes into its ini's ExeCommandLine. The loader starts
+     * `"<Exe>" <ExeCommandLine> <its own command line>`, so the game's arguments go on the loader's command line
+     * (see [argumentsAfterStartCommand]) and ExeCommandLine only holds what a launch override puts before them:
+     * empty, or ModTheSpire's Java command line for Slay the Spire.
+     */
     internal fun resolveColdClientLaunchConfig(
         steamAppId: Int,
         executablePath: String,
-        exeCommandLine: String,
         gameRootDir: File,
     ): ColdClientLaunchConfig {
         val sanitizedExecutablePath = sanitizeColdClientArgumentText(executablePath)
-        val sanitizedExeCommandLine = sanitizeColdClientArgumentText(exeCommandLine)
         if (steamAppId == SlayTheSpireModTheSpireCompatibility.APP_ID) {
             SlayTheSpireModTheSpireCompatibility.resolveLaunchConfig(
                 gameRootDir = gameRootDir,
-                fallbackCommandLine = sanitizedExeCommandLine,
+                fallbackCommandLine = "",
             )?.let { slayLaunchConfig ->
                 Timber.i("Using Slay the Spire ModTheSpire Workshop launch")
                 return ColdClientLaunchConfig(
@@ -555,25 +559,21 @@ object SteamUtils {
 
         return ColdClientLaunchConfig(
             executablePath = sanitizedExecutablePath,
-            exeCommandLine = sanitizedExeCommandLine,
+            exeCommandLine = "",
         )
     }
 
     /**
-     * What follows the start command: " <execArgs>", or nothing. ColdClientLoader starts the game with its ini's
-     * ExeCommandLine (the container's arguments, see [writeColdClientIni]) and appends its own command line, so
-     * the same arguments passed to the loader too reached the game twice: "Game.exe mages_sgate mages_sgate",
-     * which STEINS;GATE refuses with "Please launch from launcher". Arguments other than the container's own
-     * (a launch request's) still go to the loader.
+     * What follows the start command: " <execArgs>", or nothing. For a game started by ColdClientLoader these are
+     * the loader's own arguments, which it appends to `"<Exe>" <ExeCommandLine> `: with them only there the game
+     * gets `"Game.exe"  mages_sgate`. With them in ExeCommandLine the game got `"Game.exe" mages_sgate ` (the
+     * loader's separator stays at the end), and in both places `mages_sgate mages_sgate`; STEINS;GATE compares
+     * its whole command line with "mages_sgate" and refused both with "Please launch from launcher".
      */
-    internal fun argumentsAfterStartCommand(startCommand: String, execArgs: String, containerExecArgs: String): String {
-        if (execArgs.isEmpty()) return ""
-        val coldClient = startCommand.contains(COLD_CLIENT_LOADER, ignoreCase = true)
-        if (coldClient && execArgs.trim() == sanitizeColdClientArgumentText(containerExecArgs)) return ""
-        return " $execArgs"
+    internal fun argumentsAfterStartCommand(execArgs: String): String {
+        val arguments = execArgs.trim()
+        return if (arguments.isEmpty()) "" else " $arguments"
     }
-
-    private const val COLD_CLIENT_LOADER = "steamclient_loader_x64.exe"
 
     /** Like Steam: a launch config's arguments only go to that config's own executable. */
     internal fun launchConfigArguments(launchInfo: LaunchInfo?, exePath: String): String {
@@ -601,7 +601,6 @@ object SteamUtils {
         val launchConfig = resolveColdClientLaunchConfig(
             steamAppId = steamAppId,
             executablePath = container.executablePath,
-            exeCommandLine = container.execArgs,
             gameRootDir = File(SteamService.getAppDirPath(steamAppId)),
         )
         iniFile.parentFile?.mkdirs()

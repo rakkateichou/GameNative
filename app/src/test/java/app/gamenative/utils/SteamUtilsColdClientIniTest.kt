@@ -69,15 +69,31 @@ class SteamUtilsColdClientIniTest {
 
     private fun resolve(
         executablePath: String,
-        userArgs: String = "",
         steamAppId: Int = 1150690,
         gameRootDir: File = tmpDir.newFolder(),
     ) = SteamUtils.resolveColdClientLaunchConfig(
         steamAppId = steamAppId,
         executablePath = executablePath,
-        exeCommandLine = userArgs,
         gameRootDir = gameRootDir,
     )
+
+    /**
+     * The arguments a game started by ColdClientLoader sees (WinMain's lpCmdLine). Measured on the Thor with
+     * GameNative's loader (2026-12-21): it starts `"<Exe>" <ExeCommandLine> <its own command line>`; the game's
+     * C runtime skips the quoted exe and the whitespace after it.
+     */
+    private fun argumentsTheGameSees(executablePath: String, containerArgs: String, gameRootDir: File? = null): String {
+        val config = if (gameRootDir != null) {
+            resolve(executablePath, SlayTheSpireModTheSpireCompatibility.APP_ID, gameRootDir)
+        } else {
+            resolve(executablePath)
+        }
+        val ini = generate(executablePath = config.executablePath, exeCommandLine = config.exeCommandLine)
+        // the start command is `winhandler.exe "...\steamclient_loader_x64.exe"` + these
+        val loaderCommandLine = SteamUtils.argumentsAfterStartCommand(containerArgs).trimStart(' ', '\t')
+        val gameCommandLine = "\"${config.executablePath}\" ${ini.iniValue("ExeCommandLine")} $loaderCommandLine"
+        return gameCommandLine.removePrefix("\"${config.executablePath}\"").trimStart(' ', '\t')
+    }
 
     @Test
     fun `launch config arguments are used when the exe is the config exe`() {
@@ -105,9 +121,21 @@ class SteamUtilsColdClientIniTest {
     }
 
     @Test
-    fun `the container's arguments are the command line`() {
-        val config = resolve(executablePath = "OMORI.exe", userArgs = " --6bdb2e585882fbd48826ef9cffd4c511 -windowed ")
-        assertEquals("--6bdb2e585882fbd48826ef9cffd4c511 -windowed", config.exeCommandLine)
+    fun `STEINS GATE sees exactly mages_sgate`() {
+        // it compares its whole command line with "mages_sgate"; a trailing space or a second copy fails
+        assertEquals("mages_sgate", argumentsTheGameSees("Game.exe", "mages_sgate"))
+    }
+
+    @Test
+    fun `a game sees the container's arguments once, trimmed`() {
+        assertEquals(
+            "--6bdb2e585882fbd48826ef9cffd4c511 -windowed",
+            argumentsTheGameSees("OMORI.exe", " --6bdb2e585882fbd48826ef9cffd4c511 -windowed "),
+        )
+    }
+
+    @Test
+    fun `the ini leaves the game's arguments to the loader`() {
         assertEquals("", resolve(executablePath = "OMORI.exe").exeCommandLine)
     }
 
@@ -115,15 +143,14 @@ class SteamUtilsColdClientIniTest {
     fun `Slay the Spire without ModTheSpire keeps the plain launch`() {
         val config = resolve(
             executablePath = "SlayTheSpire.exe",
-            userArgs = "-config -windowed",
             steamAppId = SlayTheSpireModTheSpireCompatibility.APP_ID,
         )
         assertEquals("SlayTheSpire.exe", config.executablePath)
-        assertEquals("-config -windowed", config.exeCommandLine)
+        assertEquals("", config.exeCommandLine)
     }
 
     @Test
-    fun `Slay the Spire ModTheSpire launch appends the combined command line`() {
+    fun `Slay the Spire ModTheSpire launch puts the container's arguments after its own`() {
         val gameRoot = tmpDir.newFolder("SlayTheSpire")
         File(gameRoot, "jre/bin").mkdirs()
         File(gameRoot, "jre/bin/java.exe").writeText("")
@@ -139,39 +166,26 @@ class SteamUtilsColdClientIniTest {
 
         val config = resolve(
             executablePath = "SlayTheSpire.exe",
-            userArgs = "-config -windowed",
             steamAppId = SlayTheSpireModTheSpireCompatibility.APP_ID,
             gameRootDir = gameRoot,
         )
         assertEquals("jre/bin/java.exe", config.executablePath)
-        assertTrue(config.exeCommandLine, config.exeCommandLine.contains("--mods basemod"))
-        assertTrue(config.exeCommandLine, config.exeCommandLine.endsWith(" -config -windowed"))
-    }
+        assertTrue(config.exeCommandLine, config.exeCommandLine.endsWith("--mods basemod"))
 
-    private val loader = "winhandler.exe \"C:\\\\Program Files (x86)\\\\Steam\\\\steamclient_loader_x64.exe\""
-
-    @Test
-    fun `the loader does not get the container's arguments a second time`() {
-        // the ini's ExeCommandLine carries them, and the loader appends its own command line to that
-        assertEquals("", SteamUtils.argumentsAfterStartCommand(loader, "mages_sgate", "mages_sgate"))
-        assertEquals("", SteamUtils.argumentsAfterStartCommand(loader, "-config -windowed", " -config -windowed "))
+        val seen = argumentsTheGameSees("SlayTheSpire.exe", "-config -windowed", gameRoot)
+        assertTrue(seen, seen.contains("--mods basemod -config -windowed"))
+        assertEquals(seen, 1, Regex("-config").findAll(seen).count())
     }
 
     @Test
-    fun `the loader still gets a launch request's own arguments`() {
-        assertEquals(" -console", SteamUtils.argumentsAfterStartCommand(loader, "-console", "mages_sgate"))
-    }
-
-    @Test
-    fun `a game started without the loader gets the container's arguments`() {
-        assertEquals(
-            " mages_sgate",
-            SteamUtils.argumentsAfterStartCommand("winhandler.exe \"D:/Game.exe\"", "mages_sgate", "mages_sgate"),
-        )
+    fun `the start command gets the arguments after one space`() {
+        assertEquals(" mages_sgate", SteamUtils.argumentsAfterStartCommand("mages_sgate"))
+        assertEquals(" -config -windowed", SteamUtils.argumentsAfterStartCommand(" -config -windowed "))
     }
 
     @Test
     fun `no arguments add nothing`() {
-        assertEquals("", SteamUtils.argumentsAfterStartCommand(loader, "", ""))
+        assertEquals("", SteamUtils.argumentsAfterStartCommand(""))
+        assertEquals("", SteamUtils.argumentsAfterStartCommand("  "))
     }
 }
