@@ -223,6 +223,22 @@ object SteamAutoCloud {
         )
     }
 
+    /**
+     * Of the files missing here ([deleted]), the cloud names of those that [named] says the game itself deleted.
+     * Nothing else is ever deleted in the cloud for a game that isn't a chromium profile: a folder that was
+     * emptied, moved or not mounted would otherwise take every save in the cloud with it.
+     */
+    internal fun namedDeletes(
+        deleted: List<UserFileInfo>,
+        named: Set<Path>,
+        prefixToPath: (String) -> String,
+    ): List<String> =
+        if (named.isEmpty()) {
+            emptyList()
+        } else {
+            deleted.filter { it.getAbsPath(prefixToPath).normalize() in named }.map { it.prefixPath }
+        }
+
     fun syncUserFiles(
         appInfo: SteamApp,
         clientId: Long,
@@ -238,6 +254,12 @@ object SteamAutoCloud {
         // reads a broken mix. ALSO gates tombstone handling and the chromium-internal denylist -- all
         // consequences of the save being a live chromium profile. false = wine behavior unchanged.
         chromiumProfileSync: Boolean = false,
+        // an external game's launcher names the files its game deleted (SteamService.CLOUD_DELETED). These,
+        // and only these, are deleted in Steam Cloud as well: a file that is merely missing here is only
+        // declared in the batch, stays in the cloud, and the next sync downloads it as one this device
+        // never had (Balatro's unlock notice at every start, an ended run under Continue again).
+        // Absolute, normalized paths, as UserFileInfo.getAbsPath gives them.
+        deletedHere: Set<Path> = emptySet(),
     ): Deferred<PostSyncInfo?> = parentScope.asyncIsolated {
         val postSyncInfo: PostSyncInfo?
 
@@ -872,11 +894,16 @@ object SteamAutoCloud {
 
                 // beginAppUploadBatch only declares deletes; the per-file Delete RPC actually removes the blob.
                 // bounded so big delete sets don't cancel-cascade JavaSteam's AsyncJobManager.
-                if (chromiumProfileSync && filesToDelete.isNotEmpty()) {
-                    Timber.i("Propagating ${filesToDelete.size} delete(s) to Steam Cloud")
+                val deletesToCarryOut = if (chromiumProfileSync) {
+                    filesToDelete
+                } else {
+                    namedDeletes(fileChanges.filesDeleted, deletedHere, prefixToPath)
+                }
+                if (deletesToCarryOut.isNotEmpty()) {
+                    Timber.i("Propagating ${deletesToCarryOut.size} of ${filesToDelete.size} delete(s) to Steam Cloud")
                     val permits = Semaphore(permits = 8)
                     val deleted = coroutineScope {
-                        filesToDelete.map { filename ->
+                        deletesToCarryOut.map { filename ->
                             async {
                                 permits.withPermit {
                                     runCatching {
@@ -890,7 +917,7 @@ object SteamAutoCloud {
                             }
                         }.awaitAll().count { it }
                     }
-                    Timber.i("Propagated $deleted / ${filesToDelete.size} delete(s) to Steam Cloud")
+                    Timber.i("Propagated $deleted / ${deletesToCarryOut.size} delete(s) to Steam Cloud")
                 }
 
                 steamCloud.completeAppUploadBatch(
@@ -1186,8 +1213,11 @@ object SteamAutoCloud {
                     val knownKeys = (allLocalUserFiles + (cachedFileList?.userFileInfo ?: emptyList()))
                         .map { it.getAbsPath(prefixToPath).toString().lowercase() }
                         .toSet()
+                    // a file deleted in the cloud is still listed, as deleted: that is no file to fetch
+                    // (one this device's own sync just deleted there would come straight back)
                     val neverSynced = appFileListChange.files.filter {
-                        getFullFilePath(it, appFileListChange).toString().lowercase() !in knownKeys
+                        it.persistState.number == 0 &&
+                            getFullFilePath(it, appFileListChange).toString().lowercase() !in knownKeys
                     }
 
                     if (neverSynced.isEmpty()) {

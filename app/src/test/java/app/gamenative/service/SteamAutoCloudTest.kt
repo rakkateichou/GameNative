@@ -3487,6 +3487,34 @@ class SteamAutoCloudTest {
         assertEquals("cache should now hold the 5 original files plus the downloaded one", 6, cache.size)
     }
 
+    // ── Equal CN, the cloud lists a file as deleted (this device's sync deleted it there) → not fetched again ──
+    @Test
+    fun equalCn_fileDeletedInTheCloud_isNotDownloadedAsNeverSynced() = runBlocking {
+        val cn = 5L
+        cacheCurrentLocalFiles(cn)
+
+        val content = "deleted in the cloud".toByteArray()
+        val gone = cloudFile("OrphanSaveData.sav", content, ECloudStoragePersistState.k_ECloudStoragePersistStateDeleted)
+        every { mockSteamCloud.getAppFileListChange(any(), any(), any()) } returns CompletableFuture.completedFuture(
+            makeCloudFileChangeList(cn, files = listOf(gone), pathPrefixes = listOf(saveGamesPrefix)),
+        )
+        // Steam may still hand the bytes out: the listing's state decides, not a failed download
+        stubSingleFileDownload(content)
+
+        val result = SteamAutoCloud.syncUserFiles(
+            appInfo = db.steamAppDao().findApp(steamAppId)!!,
+            clientId = clientId,
+            steamInstance = mockSteamService,
+            steamCloud = mockSteamCloud,
+            preferredSave = SaveLocation.None,
+            prefixToPath = makePrefixToPath(),
+        ).await()
+
+        assertNotNull(result)
+        assertEquals("a file deleted in the cloud must not be downloaded", 0, result!!.filesDownloaded)
+        assertFalse(File(saveFilesDir, "OrphanSaveData.sav").exists())
+    }
+
     // ── Equal CN, cache-known file deleted from disk → stays a delete, not resurrected ──
     @Test
     fun equalCn_cacheKnownFileMissingFromDisk_notReDownloaded() = runBlocking {
@@ -3520,6 +3548,69 @@ class SteamAutoCloudTest {
         assertNotNull(result)
         assertEquals("locally-deleted file must not be re-downloaded", 0, result!!.filesDownloaded)
         assertFalse("locally-deleted file must not be resurrected on disk", deleted.exists())
+    }
+
+    // ── A file missing here is deleted in the cloud only when the launcher names it ──
+    // (declared alone, it stays in the cloud, and the sync after downloads it again as never synced)
+    private fun deletesSentFor(named: (File, File) -> Set<java.nio.file.Path>): List<String> = runBlocking {
+        val cn = 5L
+        cacheCurrentLocalFiles(cn)
+        val notice = File(saveFilesDir, "SaveData_0.sav")
+        val other = File(saveFilesDir, "SaveData_1.sav")
+        assertTrue(notice.delete() && other.delete())
+
+        val stillInCloud = listOf(
+            cloudFile("SaveData_0.sav", "savedata0 content".toByteArray()),
+            cloudFile("SaveData_1.sav", "savedata1 content".toByteArray()),
+        )
+        every { mockSteamCloud.getAppFileListChange(any(), any(), any()) } returns CompletableFuture.completedFuture(
+            makeCloudFileChangeList(cn, files = stillInCloud, pathPrefixes = listOf(saveGamesPrefix)),
+        )
+        stubSingleFileDownload("savedata0 content".toByteArray())
+        val sent = java.util.Collections.synchronizedList(mutableListOf<String>())
+        every { mockSteamCloud.deleteFile(any(), any(), any(), any()) } answers {
+            sent.add(secondArg())
+            CompletableFuture.completedFuture(true)
+        }
+
+        val result = SteamAutoCloud.syncUserFiles(
+            appInfo = db.steamAppDao().findApp(steamAppId)!!,
+            clientId = clientId,
+            steamInstance = mockSteamService,
+            steamCloud = mockSteamCloud,
+            preferredSave = SaveLocation.None,
+            prefixToPath = makePrefixToPath(),
+            deletedHere = named(notice, other),
+        ).await()
+
+        assertNotNull(result)
+        assertEquals("nothing is downloaded in the sync that sees the files missing", 0, result!!.filesDownloaded)
+        assertFalse(notice.exists() || other.exists())
+        sent.toList()
+    }
+
+    @Test
+    fun missingFile_namedByTheLauncher_isDeletedInTheCloud() {
+        val sent = deletesSentFor { notice, _ -> setOf(notice.toPath().normalize()) }
+
+        assertEquals("only the named file is deleted in the cloud, not the other missing one", 1, sent.size)
+        assertTrue(sent.single(), sent.single().endsWith("SaveData_0.sav"))
+    }
+
+    @Test
+    fun missingFiles_notNamed_areOnlyDeclared() {
+        assertEquals(emptyList<String>(), deletesSentFor { _, _ -> emptySet() })
+    }
+
+    @Test
+    fun aNamedFile_thatIsStillHere_isNotDeleted() {
+        // a name for a file on disk, and one outside the save folders: neither is a file found missing
+        val sent = deletesSentFor { _, _ ->
+            setOf(File(saveFilesDir, "AutoSaveData.sav").toPath().normalize(), File(tempDir, "elsewhere.sav").toPath().normalize())
+        }
+
+        assertEquals(emptyList<String>(), sent)
+        assertTrue(File(saveFilesDir, "AutoSaveData.sav").exists())
     }
 
     // ── Equal CN, cloud files already present on disk → nothing to do ──

@@ -48,7 +48,7 @@ class SteamServiceExternalCloudTest {
         every { SteamService.isLoggedIn } returns true
         val prefixToPath = slot<(String) -> String>()
         coEvery {
-            SteamService.forceSyncUserFiles(factorio, capture(prefixToPath), SaveLocation.None, any(), any())
+            SteamService.forceSyncUserFiles(factorio, capture(prefixToPath), SaveLocation.None, any(), any(), any())
         } returns synced(SyncResult.Success, downloaded = 2)
 
         val line = SteamService.syncExternalCloud(factorio, dir, SaveLocation.None)
@@ -65,10 +65,10 @@ class SteamServiceExternalCloudTest {
     fun `a conflict is reported and the preferred side passed on`() = runTest {
         every { SteamService.isLoggedIn } returns true
         coEvery {
-            SteamService.forceSyncUserFiles(factorio, any(), SaveLocation.None, any(), any())
+            SteamService.forceSyncUserFiles(factorio, any(), SaveLocation.None, any(), any(), any())
         } returns synced(SyncResult.Conflict)
         coEvery {
-            SteamService.forceSyncUserFiles(factorio, any(), SaveLocation.Remote, any(), any())
+            SteamService.forceSyncUserFiles(factorio, any(), SaveLocation.Remote, any(), any(), any())
         } returns synced(SyncResult.Success, downloaded = 5)
 
         assertEquals("Conflict 0 0 0", SteamService.syncExternalCloud(factorio, dir, SaveLocation.None))
@@ -82,7 +82,50 @@ class SteamServiceExternalCloudTest {
         val line = SteamService.syncExternalCloud(factorio, dir, SaveLocation.None, logonWaitMs = 1_000L)
 
         assertEquals("Offline 0 0 0", line)
-        coVerify(exactly = 0) { SteamService.forceSyncUserFiles(any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { SteamService.forceSyncUserFiles(any(), any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `the files the launcher names as deleted by the game go to the sync`() = runTest {
+        every { SteamService.isLoggedIn } returns true
+        val named = slot<Set<java.nio.file.Path>>()
+        coEvery {
+            SteamService.forceSyncUserFiles(factorio, any(), SaveLocation.None, any(), any(), capture(named))
+        } returns synced(SyncResult.Success)
+        File(dir, SteamService.CLOUD_DELETED).writeText("WinAppDataRoaming/Balatro/1/unlock_notify.jkr\nWinAppDataRoaming/Balatro/1/a save.jkr\n\n")
+
+        SteamService.syncExternalCloud(factorio, dir, SaveLocation.None)
+
+        val root = dir.toPath().normalize()
+        assertEquals(
+            setOf(root.resolve("WinAppDataRoaming/Balatro/1/unlock_notify.jkr"), root.resolve("WinAppDataRoaming/Balatro/1/a save.jkr")),
+            named.captured,
+        )
+        // the launcher's to take away, once the sync has answered
+        assertEquals(true, File(dir, SteamService.CLOUD_DELETED).exists())
+    }
+
+    @Test
+    fun `no list, nothing named`() = runTest {
+        every { SteamService.isLoggedIn } returns true
+        val named = slot<Set<java.nio.file.Path>>()
+        coEvery {
+            SteamService.forceSyncUserFiles(factorio, any(), SaveLocation.None, any(), any(), capture(named))
+        } returns synced(SyncResult.UpToDate)
+
+        SteamService.syncExternalCloud(factorio, dir, SaveLocation.None)
+
+        assertEquals(emptySet<java.nio.file.Path>(), named.captured)
+    }
+
+    @Test
+    fun `only files inside the directory can be named`() {
+        val outside = File(data, "files/external-cloud/1/WinAppDataRoaming/x.sav").apply { parentFile!!.mkdirs(); writeText("x") }
+        File(dir, SteamService.CLOUD_DELETED).writeText(
+            listOf("../1/WinAppDataRoaming/x.sav", outside.absolutePath, ".", "", "GameInstall/saves/../saves/a.sav").joinToString("\n"),
+        )
+
+        assertEquals(setOf(dir.toPath().normalize().resolve("GameInstall/saves/a.sav")), SteamService.externalCloudDeleted(dir))
     }
 
     @Test

@@ -163,6 +163,7 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.lang.NullPointerException
 import java.nio.file.Files
+import java.nio.file.Path
 import java.nio.file.Paths
 import java.util.Collections
 import java.util.EnumSet
@@ -3576,6 +3577,14 @@ class SteamService : Service(), IChallengeUrlChanged {
          */
         const val CLOUD_SYNC_RESULT = ".sync-result"
 
+        /**
+         * In the directory of [ACTION_EXTERNAL_CLOUD_SYNC], optional: the files the game itself deleted since the
+         * last sync, a path inside the directory per line (WinAppDataRoaming/Game/1/save.dat). The sync deletes
+         * these in Steam Cloud too. Without it a file missing from the directory is only declared deleted, stays
+         * in the cloud and is downloaded again by the sync after. The launcher writes it and takes it away.
+         */
+        const val CLOUD_DELETED = ".deleted"
+
         /** How long work for an external game waits for Steam's logon (a service just started logs on by itself). */
         internal const val EXTERNAL_LOGON_WAIT_MS = 30_000L
 
@@ -3595,6 +3604,19 @@ class SteamService : Service(), IChallengeUrlChanged {
             val dir = runCatching { File(path).canonicalFile }.getOrNull() ?: return null
             val data = runCatching { dataDir.canonicalFile }.getOrNull() ?: return null
             return dir.takeIf { it.isDirectory && it.toPath().startsWith(data.toPath()) && it != data }
+        }
+
+        /**
+         * What [CLOUD_DELETED] in [dir] names, as normalized paths: lines that leave [dir] are dropped, and so is
+         * all of it when it can't be read.
+         */
+        fun externalCloudDeleted(dir: File): Set<Path> {
+            val root = dir.toPath().normalize()
+            val lines = runCatching { File(dir, CLOUD_DELETED).readLines() }.getOrDefault(emptyList())
+            return lines.filter { it.isNotBlank() }
+                .mapNotNull { line -> runCatching { root.resolve(line).normalize() }.getOrNull() }
+                .filter { it != root && it.startsWith(root) }
+                .toSet()
         }
 
         /**
@@ -3622,10 +3644,15 @@ class SteamService : Service(), IChallengeUrlChanged {
                 Timber.w("Cloud sync for external game %d: no Steam logon in %d ms", appId, logonWaitMs)
                 return "Offline 0 0 0"
             }
+            val deleted = externalCloudDeleted(dir)
+            if (deleted.isNotEmpty()) {
+                Timber.i("Cloud sync for external game %d: %d file(s) named as deleted by the game", appId, deleted.size)
+            }
             val info = forceSyncUserFiles(
                 appId = appId,
                 prefixToPath = { root -> File(dir, externalCloudRoot(root)).path },
                 preferredSave = prefer,
+                deletedHere = deleted,
             ).await()
             Timber.i("Cloud sync for external game %d: %s", appId, info)
             return "${info.syncResult.name} ${info.filesDownloaded} ${info.filesUploaded} ${info.filesDeleted}"
@@ -3815,6 +3842,7 @@ class SteamService : Service(), IChallengeUrlChanged {
             preferredSave: SaveLocation = SaveLocation.None,
             parentScope: CoroutineScope = CoroutineScope(Dispatchers.IO),
             overrideLocalChangeNumber: Long? = null,
+            deletedHere: Set<Path> = emptySet(),
         ): Deferred<PostSyncInfo> = parentScope.asyncIsolated {
             if (!tryAcquireSync(appId)) {
                 Timber.w("Cannot force sync when sync already in progress for appId=$appId")
@@ -3844,6 +3872,7 @@ class SteamService : Service(), IChallengeUrlChanged {
                                             parentScope = parentScope,
                                             prefixToPath = prefixToPath,
                                             overrideLocalChangeNumber = overrideLocalChangeNumber,
+                                            deletedHere = deletedHere,
                                         ).await()
 
                                         postSyncInfo?.let { info ->
