@@ -26,6 +26,7 @@ import app.gamenative.utils.SteamUtils
 import app.gamenative.utils.asyncIsolated
 import `in`.dragonbra.javasteam.enums.EOSType
 import `in`.dragonbra.javasteam.enums.EResult
+import `in`.dragonbra.javasteam.protobufs.steamclient.Enums.ECloudStoragePersistState
 import `in`.dragonbra.javasteam.steam.handlers.steamcloud.AppFileChangeList
 import `in`.dragonbra.javasteam.steam.handlers.steamcloud.AppFileInfo
 import `in`.dragonbra.javasteam.steam.handlers.steamcloud.SteamCloud
@@ -966,7 +967,31 @@ object SteamAutoCloud {
             val cachedFileList = steamInstance.fileChangeListsDao.getByAppId(appInfo.id)
             val cacheIsAbsentOrEmpty = cachedFileList == null || cachedFileList.userFileInfo.isEmpty()
             val changeNumber = if (!cacheIsAbsentOrEmpty && localAppChangeNumber >= 0) localAppChangeNumber else 0L
-            val appFileListChange = steamCloud.getAppFileListChange(appInfo.id, changeNumber).await()
+            val answer = steamCloud.getAppFileListChange(appInfo.id, changeNumber).await()
+            // Asked with a change number, Steam often names only some of the cloud's files (isOnlyDelta), and not
+            // even all that changed. Taken for the whole cloud, such a list makes every save it leaves out look
+            // deleted there: a conflict where nothing differs, and local saves deleted. So ask for the full list,
+            // unless the numbers are equal: then nothing is compared with it. A failed request comes back as an
+            // empty list with change number 0; the partial answer is worth more than that.
+            val appFileListChange = if (answer.isOnlyDelta && !chromiumProfileSync && changeNumber != 0L &&
+                answer.currentChangeNumber != changeNumber
+            ) {
+                val full = steamCloud.getAppFileListChange(appInfo.id, 0L).await()
+                Timber.i(
+                    "Steam's answer at change number ${answer.currentChangeNumber} names only ${answer.files.size} file(s), " +
+                        "the full list ${full.files.size} (change number ${full.currentChangeNumber}, partial: ${full.isOnlyDelta})",
+                )
+                if (full.files.isEmpty()) answer else full
+            } else {
+                answer
+            }
+            // What the cloud holds: a list, the full one above all, also names files that were deleted there. For a
+            // chromium profile the list stays as Steam sent it.
+            val cloudFiles = if (chromiumProfileSync) {
+                appFileListChange.files
+            } else {
+                appFileListChange.files.filter { it.persistState.number == 0 }
+            }
 
             val cloudAppChangeNumber = appFileListChange.currentChangeNumber
             lastCloudAppChangeNumber = cloudAppChangeNumber
@@ -991,11 +1016,11 @@ object SteamAutoCloud {
                 localAppChangeNumber
             }
 
-            val backupBeforeOverwrite: suspend (Boolean) -> Unit = { deleting ->
+            val backupBeforeOverwrite: suspend (List<AppFileInfo>, Boolean) -> Unit = { filesToDownload, deleting ->
                 try {
                     val context: Context? = steamInstance.applicationContext
                     val scanned = allLocalUserFiles.map { it.getAbsPath(prefixToPath).normalize() }.toSet()
-                    val overwritten = appFileListChange.files
+                    val overwritten = filesToDownload
                         .map { getFullFilePath(it, appFileListChange).normalize() }
                         .filter { Files.isRegularFile(it, LinkOption.NOFOLLOW_LINKS) }
                     if (context != null && (overwritten.isNotEmpty() || (deleting && scanned.isNotEmpty()))) {
@@ -1027,6 +1052,22 @@ object SteamAutoCloud {
                 parentScope.asyncIsolated {
                     Timber.i("Downloading cloud user files")
 
+                    val localPathOf: (AppFileInfo) -> Path = { getFullFilePath(it, appFileListChange).normalize() }
+
+                    val shasByPath: (List<UserFileInfo>) -> Map<Path, ByteArray> = { files ->
+                        files.associate { it.getAbsPath(prefixToPath).normalize() to it.sha }
+                    }
+                    // the newest, where several cloud names lead to one local file
+                    val cloudFileByPath = cloudFiles.groupBy(localPathOf).mapValues { (_, files) -> files.maxBy { it.timestamp } }
+
+                    // a full list names every file, so what is here already, byte for byte, isn't fetched again
+                    val filesToDownload = if (chromiumProfileSync) {
+                        appFileListChange.files
+                    } else {
+                        val localShas = shasByPath(allLocalUserFiles)
+                        cloudFileByPath.filter { (path, file) -> !file.shaFile.contentEquals(localShas[path]) }.values.toList()
+                    }
+
                     // delta responses list only CHANGED files, so diff-based "absence = deletion" would wipe unchanged
                     // files locally and never re-download them -- leveldb's CURRENT would vanish every round-trip.
                     // html5 deletes only the tombstoned files instead.
@@ -1037,13 +1078,30 @@ object SteamAutoCloud {
                                 .count { Files.deleteIfExists(getFullFilePath(it, appFileListChange)) }
                         }.inWholeMicroseconds
                     } else {
-                    val remoteUserFiles = fileChangeListToUserFiles(appFileListChange)
-                    val filesDiff = getFilesDiff(remoteUserFiles, allLocalUserFiles).second
-                    backupBeforeOverwrite(filesDiff.filesDeleted.isNotEmpty())
+                    val filesToDelete = if (chromiumProfileSync) {
+                        getFilesDiff(fileChangeListToUserFiles(appFileListChange), allLocalUserFiles).second.filesDeleted
+                    } else {
+                        // Compared by path, not by prefixPath as getFilesDiff does: a cloud file's prefixPath names
+                        // its root twice, so every local file counted as gone, and one whose download then failed
+                        // was lost. A forgotten file (FileForget) left the cloud but is meant to stay here.
+                        val (deletedThere, others) = appFileListChange.files.partition {
+                            it.persistState == ECloudStoragePersistState.k_ECloudStoragePersistStateDeleted
+                        }
+                        val deletedPaths = deletedThere.map(localPathOf).toSet()
+                        val otherPaths = others.map(localPathOf).toSet()
+                        // a list that is still partial, or empty as after a failed request, says nothing about the
+                        // files it doesn't name
+                        val namesEveryFile = !appFileListChange.isOnlyDelta && appFileListChange.files.isNotEmpty()
+                        allLocalUserFiles.filter {
+                            val path = it.getAbsPath(prefixToPath).normalize()
+                            path !in otherPaths && (namesEveryFile || path in deletedPaths)
+                        }
+                    }
+                    backupBeforeOverwrite(filesToDownload, filesToDelete.isNotEmpty())
                     microsecDeleteFiles = measureTime {
                         var totalFilesDeleted = 0
 
-                        filesDiff.filesDeleted.forEach {
+                        filesToDelete.forEach {
                             val deleted = Files.deleteIfExists(it.getAbsPath(prefixToPath))
                             if (deleted) totalFilesDeleted++
                         }
@@ -1053,7 +1111,7 @@ object SteamAutoCloud {
                     }
 
                     microsecDownloadFiles = measureTime {
-                        val downloadInfo = downloadFiles(appFileListChange.files, appFileListChange, parentScope).await()
+                        val downloadInfo = downloadFiles(filesToDownload, appFileListChange, parentScope).await()
                         filesDownloaded = downloadInfo.filesDownloaded
                         bytesDownloaded = downloadInfo.bytesDownloaded
                     }.inWholeMicroseconds
@@ -1062,7 +1120,14 @@ object SteamAutoCloud {
                     val hasLocalChanges: Boolean
                     microsecValidateState = measureTime {
                         updatedLocalFiles = getLocalUserFilesAsPrefixMap()
-                        hasLocalChanges = hasHashConflicts(updatedLocalFiles, appFileListChange)
+                        hasLocalChanges = if (chromiumProfileSync) {
+                            hasHashConflicts(updatedLocalFiles, appFileListChange)
+                        } else {
+                            // a download failed and the older save is still here: it must not pass for the cloud's
+                            filesDownloaded < filesToDownload.size && shasByPath(updatedLocalFiles.values.flatten()).let { here ->
+                                cloudFileByPath.any { (path, file) -> here[path]?.contentEquals(file.shaFile) == false }
+                            }
+                        }
                         filesManaged = updatedLocalFiles.size
                     }.inWholeMicroseconds
 
@@ -1080,6 +1145,12 @@ object SteamAutoCloud {
                         Timber.e("Failed to download latest user files after $MAX_USER_FILE_RETRIES tries")
 
                         syncResult = SyncResult.DownloadFail
+
+                        // the change number stays, so the next sync fetches the rest; what did arrive is no local
+                        // change that would make that sync a conflict
+                        if (!chromiumProfileSync) {
+                            steamInstance.fileChangeListsDao.insert(appInfo.id, updatedLocalFiles.values.flatten())
+                        }
 
                         return@asyncIsolated PostSyncInfo(syncResult)
                     }
@@ -1271,7 +1342,7 @@ object SteamAutoCloud {
                         val localByPath = allLocalUserFiles.associate {
                             it.getAbsPath(prefixToPath).toString().lowercase() to it.sha
                         }
-                        val remoteByPath = appFileListChange.files.associate {
+                        val remoteByPath = cloudFiles.associate {
                             getFullFilePath(it, appFileListChange).toString().lowercase() to it.shaFile
                         }
                         val localMatchesRemote = localByPath.keys == remoteByPath.keys &&
@@ -1293,7 +1364,7 @@ object SteamAutoCloud {
                         } else {
                             hasLocalChanges = true
                             conflictUfsVersion = CURRENT_UFS_PARSE_VERSION
-                            remoteTimestamp = appFileListChange.files.map { it.timestamp.time }.maxOrNull() ?: 0L
+                            remoteTimestamp = cloudFiles.map { it.timestamp.time }.maxOrNull() ?: 0L
                             localTimestamp = allLocalUserFiles.map { it.timestamp }.maxOrNull() ?: 0L
                         }
                     }
@@ -1333,7 +1404,7 @@ object SteamAutoCloud {
 
                             SaveLocation.None -> {
                                 syncResult = SyncResult.Conflict
-                                remoteTimestamp = appFileListChange.files.map { it.timestamp.time }.maxOrNull() ?: 0L
+                                remoteTimestamp = cloudFiles.map { it.timestamp.time }.maxOrNull() ?: 0L
                                 localTimestamp = allLocalUserFiles.map { it.timestamp }.maxOrNull() ?: 0L
                             }
                         }
@@ -1385,7 +1456,7 @@ object SteamAutoCloud {
                 val localByPath = allLocalUserFiles.associate {
                     it.getAbsPath(prefixToPath).toString().lowercase() to it.sha
                 }
-                val remoteByPath = appFileListChange.files.associate {
+                val remoteByPath = cloudFiles.associate {
                     getFullFilePath(it, appFileListChange).toString().lowercase() to it.shaFile
                 }
                 val localMatchesRemote = localByPath.keys == remoteByPath.keys &&
@@ -1416,7 +1487,7 @@ object SteamAutoCloud {
 
                         SaveLocation.None -> {
                             syncResult = SyncResult.Conflict
-                            remoteTimestamp = appFileListChange.files.map { it.timestamp.time }.maxOrNull() ?: 0L
+                            remoteTimestamp = cloudFiles.map { it.timestamp.time }.maxOrNull() ?: 0L
                             localTimestamp = allLocalUserFiles.map { it.timestamp }.maxOrNull() ?: 0L
                         }
                     }

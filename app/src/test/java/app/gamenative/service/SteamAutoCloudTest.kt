@@ -449,6 +449,7 @@ class SteamAutoCloudTest {
 
         // Create mock AppFileInfo instances
         val mockFile1 = mock<AppFileInfo>()
+        whenever(mockFile1.persistState).thenReturn(ECloudStoragePersistState.k_ECloudStoragePersistStatePersisted)
         whenever(mockFile1.filename).thenReturn("cloud_save_1.sav")
         whenever(mockFile1.shaFile).thenReturn(cloudFile1Sha)
         whenever(mockFile1.pathPrefixIndex).thenReturn(0)
@@ -457,6 +458,7 @@ class SteamAutoCloudTest {
         whenever(mockFile1.rawFileSize).thenReturn(cloudFile1Content.size)
 
         val mockFile2 = mock<AppFileInfo>()
+        whenever(mockFile2.persistState).thenReturn(ECloudStoragePersistState.k_ECloudStoragePersistStatePersisted)
         whenever(mockFile2.filename).thenReturn("cloud_save_2.sav")
         whenever(mockFile2.shaFile).thenReturn(cloudFile2Sha)
         whenever(mockFile2.pathPrefixIndex).thenReturn(0)
@@ -465,6 +467,7 @@ class SteamAutoCloudTest {
         whenever(mockFile2.rawFileSize).thenReturn(cloudFile2Content.size)
 
         val mockFile3 = mock<AppFileInfo>()
+        whenever(mockFile3.persistState).thenReturn(ECloudStoragePersistState.k_ECloudStoragePersistStatePersisted)
         whenever(mockFile3.filename).thenReturn("cloud_save_3.sav")
         whenever(mockFile3.shaFile).thenReturn(cloudFile3Sha)
         whenever(mockFile3.pathPrefixIndex).thenReturn(0)
@@ -1167,6 +1170,7 @@ class SteamAutoCloudTest {
         val mockFiles = (0..<count).toList()
             .map {
                 val file = mock<AppFileInfo>()
+                whenever(file.persistState).thenReturn(ECloudStoragePersistState.k_ECloudStoragePersistStatePersisted)
                 // Bug is that the prefix is in the file.filename
                 whenever(file.filename).thenReturn("%GameInstall%/save$it.dat")
                 whenever(file.shaFile).thenReturn(hashes[it])
@@ -1329,6 +1333,7 @@ class SteamAutoCloudTest {
 
         // Steam sends filename with embedded %GameInstall% prefix (no separate pathPrefixes entry)
         val mockFile = mock<AppFileInfo>()
+        whenever(mockFile.persistState).thenReturn(ECloudStoragePersistState.k_ECloudStoragePersistStatePersisted)
         whenever(mockFile.filename).thenReturn("%GameInstall%savedata.vfs")
         whenever(mockFile.shaFile).thenReturn(fileHash)
         whenever(mockFile.pathPrefixIndex).thenReturn(0)
@@ -1442,6 +1447,7 @@ class SteamAutoCloudTest {
         // prefix is the bare-token "%WinAppDataLocal%Default/" (no separator between the
         // %-terminated token and the subdir).
         val mockFile = mock<AppFileInfo>()
+        whenever(mockFile.persistState).thenReturn(ECloudStoragePersistState.k_ECloudStoragePersistStatePersisted)
         whenever(mockFile.filename).thenReturn("System.save")
         whenever(mockFile.shaFile).thenReturn(fileHash)
         whenever(mockFile.hasPathPrefixIndex).thenReturn(true)
@@ -1922,6 +1928,7 @@ class SteamAutoCloudTest {
             )
 
         val mockFile = mock<AppFileInfo>()
+        whenever(mockFile.persistState).thenReturn(ECloudStoragePersistState.k_ECloudStoragePersistStatePersisted)
         whenever(mockFile.filename).thenReturn("1003.sav")
         whenever(mockFile.shaFile).thenReturn(cloudSha)
         whenever(mockFile.pathPrefixIndex).thenReturn(0)
@@ -2022,6 +2029,7 @@ class SteamAutoCloudTest {
             .copy(ufs = UFS(saveFilePatterns = emptyList()))
 
         val prefixedFile = mock<AppFileInfo>()
+        whenever(prefixedFile.persistState).thenReturn(ECloudStoragePersistState.k_ECloudStoragePersistStatePersisted)
         whenever(prefixedFile.filename).thenReturn("savegame1.sav")
         whenever(prefixedFile.shaFile).thenReturn(cloudSha)
         whenever(prefixedFile.pathPrefixIndex).thenReturn(0)
@@ -2030,6 +2038,7 @@ class SteamAutoCloudTest {
         whenever(prefixedFile.rawFileSize).thenReturn(cloudContent.size)
 
         val rootFile = mock<AppFileInfo>()
+        whenever(rootFile.persistState).thenReturn(ECloudStoragePersistState.k_ECloudStoragePersistStatePersisted)
         whenever(rootFile.filename).thenReturn("savegame2.sav")
         whenever(rootFile.shaFile).thenReturn(cloudSha)
         whenever(rootFile.pathPrefixIndex).thenReturn(0)
@@ -2257,10 +2266,11 @@ class SteamAutoCloudTest {
         cloudChangeNumber: Long,
         files: List<AppFileInfo> = emptyList(),
         pathPrefixes: List<String> = emptyList(),
+        isOnlyDelta: Boolean = false,
     ): AppFileChangeList {
         val mock = mock<AppFileChangeList>()
         whenever(mock.currentChangeNumber).thenReturn(cloudChangeNumber)
-        whenever(mock.isOnlyDelta).thenReturn(false)
+        whenever(mock.isOnlyDelta).thenReturn(isOnlyDelta)
         whenever(mock.appBuildIDHwm).thenReturn(0)
         whenever(mock.pathPrefixes).thenReturn(pathPrefixes)
         whenever(mock.machineNames).thenReturn(emptyList())
@@ -2355,6 +2365,7 @@ class SteamAutoCloudTest {
         val cloudContent = "cloud save".toByteArray()
         val cloudSha = sha1(cloudContent)
         val mockFile = mock<AppFileInfo>()
+        whenever(mockFile.persistState).thenReturn(ECloudStoragePersistState.k_ECloudStoragePersistStatePersisted)
         whenever(mockFile.filename).thenReturn("SaveData_0.sav")
         whenever(mockFile.shaFile).thenReturn(cloudSha)
         whenever(mockFile.pathPrefixIndex).thenReturn(0)
@@ -2433,6 +2444,7 @@ class SteamAutoCloudTest {
 
         fun makeFileInfo(name: String, content: ByteArray): AppFileInfo {
             val m = mock<AppFileInfo>()
+            whenever(m.persistState).thenReturn(ECloudStoragePersistState.k_ECloudStoragePersistStatePersisted)
             whenever(m.filename).thenReturn(name)
             whenever(m.shaFile).thenReturn(sha1(content))
             whenever(m.pathPrefixIndex).thenReturn(0)
@@ -2631,6 +2643,7 @@ class SteamAutoCloudTest {
         val cloudContent = "new cloud save".toByteArray()
         val cloudSha = sha1(cloudContent)
         val mockFile = mock<AppFileInfo>()
+        whenever(mockFile.persistState).thenReturn(ECloudStoragePersistState.k_ECloudStoragePersistStatePersisted)
         whenever(mockFile.filename).thenReturn("SaveData_0.sav")
         whenever(mockFile.shaFile).thenReturn(cloudSha)
         whenever(mockFile.pathPrefixIndex).thenReturn(0)
@@ -2963,6 +2976,369 @@ class SteamAutoCloudTest {
         assertEquals(uploadedCn, db.appChangeNumbersDao().getByAppId(steamAppId)!!.changeNumber)
     }
 
+    // ── Partial lists ────────────────────────────────────────────────────
+    // Asked with a change number, Steam often answers with only some of the cloud's files (isOnlyDelta). Taken
+    // for the whole cloud, such a list turned saves that were in the cloud all along into a conflict, and
+    // "Keep remote" then deleted every local save, fetching back only those the list named.
+
+    /** Steam answers with [partial] to a change number, and with [full] when asked for everything (0). */
+    private fun answerPartially(partial: AppFileChangeList, full: AppFileChangeList) {
+        every { mockSteamCloud.getAppFileListChange(any(), any(), any()) } answers {
+            CompletableFuture.completedFuture(if (secondArg<Long>() == 0L) full else partial)
+        }
+    }
+
+    private fun savesList(cloudChangeNumber: Long, files: List<AppFileInfo>, isOnlyDelta: Boolean = false) =
+        makeCloudFileChangeList(cloudChangeNumber, files, listOf(saveGamesPrefix), isOnlyDelta)
+
+    private fun localSaves(): Map<String, String> = saveFilesDir.listFiles()!!.associate { it.name to it.readText() }
+
+    /** The local saves as the cloud lists them, those in [changed] with other content. */
+    private fun cloudCopies(changed: Map<String, String> = emptyMap()): Map<String, AppFileInfo> =
+        localSaves().mapValues { (name, content) -> cloudFile(name, (changed[name] ?: content).toByteArray()) }
+
+    private suspend fun syncSaves(
+        preferredSave: SaveLocation = SaveLocation.None,
+        chromiumProfileSync: Boolean = false,
+    ): PostSyncInfo = SteamAutoCloud.syncUserFiles(
+        appInfo = db.steamAppDao().findApp(steamAppId)!!,
+        clientId = clientId,
+        steamInstance = mockSteamService,
+        steamCloud = mockSteamCloud,
+        preferredSave = preferredSave,
+        prefixToPath = makePrefixToPath(),
+        chromiumProfileSync = chromiumProfileSync,
+    ).await()!!
+
+    private fun storedChangeNumber() = runBlocking { db.appChangeNumbersDao().getByAppId(steamAppId)!!.changeNumber }
+
+    private fun verifyListRequests(count: Int) =
+        verify(exactly = count) { mockSteamCloud.getAppFileListChange(any(), any(), any()) }
+
+    @Test
+    fun partialList_counterAhead_sameSavesInTheFullList_noConflict() = runBlocking {
+        val saves = localSaves()
+        val cloud = cloudCopies()
+        answerPartially(
+            partial = savesList(44, cloud.values.take(2), isOnlyDelta = true),
+            full = savesList(44, cloud.values.toList()),
+        )
+
+        for (preferredSave in listOf(SaveLocation.None, SaveLocation.Remote)) {
+            cacheCurrentLocalFiles(45)
+
+            val result = syncSaves(preferredSave)
+
+            assertEquals("nothing differs ($preferredSave)", SyncResult.UpToDate, result.syncResult)
+            assertEquals("no local save may go ($preferredSave)", saves, localSaves())
+            assertEquals(0, result.filesDeleted)
+            assertEquals("the counter is repaired", 44L, storedChangeNumber())
+        }
+    }
+
+    // The full list names every file ever deleted in the cloud as well. Those are no difference.
+    @Test
+    fun partialList_counterAhead_fileDeletedInTheCloudLongAgo_noConflict() = runBlocking {
+        cacheCurrentLocalFiles(45)
+        val saves = localSaves()
+        val cloud = cloudCopies()
+        val deleted = cloudFile(
+            "OldSaveData.sav",
+            "deleted long ago".toByteArray(),
+            ECloudStoragePersistState.k_ECloudStoragePersistStateDeleted,
+        )
+        answerPartially(
+            partial = savesList(44, cloud.values.take(2), isOnlyDelta = true),
+            full = savesList(44, cloud.values + deleted),
+        )
+
+        val result = syncSaves()
+
+        assertEquals(SyncResult.UpToDate, result.syncResult)
+        assertEquals(saves, localSaves())
+    }
+
+    @Test
+    fun partialList_counterAhead_realDifference_conflictHasTheFullListsTimestamp() = runBlocking {
+        cacheCurrentLocalFiles(45)
+        val saves = localSaves()
+        val cloud = cloudCopies(changed = mapOf("SaveData_0.sav" to "other save"))
+        val newest = Date(System.currentTimeMillis() + 60_000)
+        whenever(cloud.getValue("SaveData_0.sav").timestamp).thenReturn(newest)
+        answerPartially(
+            partial = savesList(44, listOf(cloud.getValue("AutoSaveData.sav")), isOnlyDelta = true),
+            full = savesList(44, cloud.values.toList()),
+        )
+
+        val result = syncSaves()
+
+        assertEquals(SyncResult.Conflict, result.syncResult)
+        assertEquals("the newest save of the whole cloud", newest.time, result.remoteTimestamp)
+        assertEquals(saves, localSaves())
+    }
+
+    @Test
+    fun partialList_counterAhead_realDifference_keepRemote_replacesOnlyTheDifferingFile() = runBlocking {
+        cacheCurrentLocalFiles(45)
+        val saves = localSaves()
+        val cloud = cloudCopies(changed = mapOf("SaveData_0.sav" to "other save"))
+        answerPartially(
+            partial = savesList(44, listOf(cloud.getValue("SaveData_0.sav")), isOnlyDelta = true),
+            full = savesList(44, cloud.values.toList()),
+        )
+        stubSingleFileDownload("other save".toByteArray())
+
+        val result = syncSaves(SaveLocation.Remote)
+
+        assertEquals(SyncResult.Success, result.syncResult)
+        assertEquals(saves + ("SaveData_0.sav" to "other save"), localSaves())
+        assertEquals("what is here already isn't fetched again", 1, result.filesDownloaded)
+        assertEquals(0, result.filesDeleted)
+        assertEquals(44L, storedChangeNumber())
+    }
+
+    // The full list still decides what is gone: a file it leaves out or names as deleted. A forgotten file left the
+    // cloud too, but its local copy is meant to stay.
+    @Test
+    fun partialList_keepRemote_deletesWhatTheFullListSaysIsGone() = runBlocking {
+        cacheCurrentLocalFiles(45)
+        val saves = localSaves()
+        val cloud = cloudCopies()
+        val deleted = cloudFile(
+            "SaveData_1.sav",
+            "savedata1 content".toByteArray(),
+            ECloudStoragePersistState.k_ECloudStoragePersistStateDeleted,
+        )
+        val forgotten = cloudFile(
+            "ContinueSaveData.sav",
+            "continue content".toByteArray(),
+            ECloudStoragePersistState.k_ECloudStoragePersistStateForgotten,
+        )
+        val stillThere = listOf("AutoSaveData.sav", "SystemData_0.sav").map { cloud.getValue(it) }
+        answerPartially(
+            partial = savesList(44, stillThere.take(1), isOnlyDelta = true),
+            full = savesList(44, stillThere + deleted + forgotten),
+        )
+        // Steam may still hand the bytes of a deleted file out
+        stubSingleFileDownload("savedata1 content".toByteArray())
+
+        val result = syncSaves(SaveLocation.Remote)
+
+        assertEquals(SyncResult.Success, result.syncResult)
+        assertEquals(saves - "SaveData_0.sav" - "SaveData_1.sav", localSaves())
+        assertEquals(2, result.filesDeleted)
+        assertEquals(0, result.filesDownloaded)
+    }
+
+    @Test
+    fun partialList_cloudAhead_downloadsTheChangedFile_keepsTheRest() = runBlocking {
+        cacheCurrentLocalFiles(5)
+        val saves = localSaves()
+        val cloud = cloudCopies(changed = mapOf("SaveData_0.sav" to "played elsewhere"))
+        answerPartially(
+            partial = savesList(6, listOf(cloud.getValue("SaveData_0.sav")), isOnlyDelta = true),
+            full = savesList(6, cloud.values.toList()),
+        )
+        stubSingleFileDownload("played elsewhere".toByteArray())
+
+        val result = syncSaves()
+
+        assertEquals(SyncResult.Success, result.syncResult)
+        assertEquals(saves + ("SaveData_0.sav" to "played elsewhere"), localSaves())
+        assertEquals(1, result.filesDownloaded)
+        assertEquals(0, result.filesDeleted)
+        assertEquals(6L, storedChangeNumber())
+        verifyListRequests(2)
+    }
+
+    // Before, every local save was deleted first and then downloaded, so one that couldn't be fetched was lost. Now
+    // the older save stays, and must not pass for the cloud's: the sync fails and the next one fetches it.
+    @Test
+    fun partialList_cloudAhead_downloadFails_keepsTheLocalFile_nextSyncFetchesIt() = runBlocking {
+        cacheCurrentLocalFiles(5)
+        val saves = localSaves()
+        val changed = mapOf("SaveData_0.sav" to "played elsewhere", "SaveData_1.sav" to "also played elsewhere")
+        val cloud = cloudCopies(changed)
+        answerPartially(
+            partial = savesList(6, changed.keys.map { cloud.getValue(it) }, isOnlyDelta = true),
+            full = savesList(6, cloud.values.toList()),
+        )
+        stubSingleFileDownload("played elsewhere".toByteArray())
+        every { mockSteamCloud.clientFileDownload(any(), match { it.endsWith("SaveData_1.sav") }, any(), any(), any()) } returns
+            CompletableFuture.failedFuture(IOException("metadata lookup failed"))
+
+        val failed = syncSaves()
+
+        assertEquals(SyncResult.DownloadFail, failed.syncResult)
+        assertEquals(saves + ("SaveData_0.sav" to "played elsewhere"), localSaves())
+        assertEquals("not up to date yet", 5L, storedChangeNumber())
+
+        stubSingleFileDownload("also played elsewhere".toByteArray())
+        val result = syncSaves()
+
+        assertEquals("what arrived the first time is no local change", SyncResult.Success, result.syncResult)
+        assertEquals(1, result.filesDownloaded)
+        assertEquals(saves + changed, localSaves())
+        assertEquals(6L, storedChangeNumber())
+    }
+
+    // The full list may still name an old copy of a save under another cloud name. The newest one counts.
+    @Test
+    fun partialList_twoCloudNamesForOneFile_theNewestIsDownloaded() = runBlocking {
+        cacheCurrentLocalFiles(5)
+        val saves = localSaves()
+        val cloud = cloudCopies(changed = mapOf("SaveData_0.sav" to "played elsewhere"))
+        val oldCopy = cloudFile("%WinMyDocuments%My Games/TestGame/Steam/76561198025127569/SaveGames/SaveData_0.sav", "old".toByteArray())
+        whenever(oldCopy.timestamp).thenReturn(Date(0))
+        answerPartially(
+            partial = savesList(6, listOf(cloud.getValue("SaveData_0.sav")), isOnlyDelta = true),
+            full = savesList(6, cloud.values + oldCopy),
+        )
+        stubSingleFileDownload("played elsewhere".toByteArray())
+
+        val result = syncSaves()
+
+        assertEquals(SyncResult.Success, result.syncResult)
+        assertEquals(1, result.filesDownloaded)
+        assertEquals(saves + ("SaveData_0.sav" to "played elsewhere"), localSaves())
+    }
+
+    @Test
+    fun partialList_evenWhenAskedForAll_deletesOnlyWhatItNamesAsDeleted() = runBlocking {
+        cacheCurrentLocalFiles(45)
+        val saves = localSaves()
+        val changed = cloudFile("SaveData_0.sav", "other save".toByteArray())
+        val deleted = cloudFile(
+            "SaveData_1.sav",
+            "savedata1 content".toByteArray(),
+            ECloudStoragePersistState.k_ECloudStoragePersistStateDeleted,
+        )
+        val partial = savesList(44, listOf(changed, deleted), isOnlyDelta = true)
+        answerPartially(partial = partial, full = partial)
+        stubSingleFileDownload("other save".toByteArray())
+
+        val result = syncSaves(SaveLocation.Remote)
+
+        assertEquals(SyncResult.Success, result.syncResult)
+        assertEquals(saves - "SaveData_1.sav" + ("SaveData_0.sav" to "other save"), localSaves())
+        assertEquals(1, result.filesDeleted)
+        verifyListRequests(2)
+    }
+
+    // JavaSteam returns a failed request as an empty list with change number 0, not marked partial.
+    @Test
+    fun partialList_fullListRequestFails_goesOnWithThePartialList_deletesNothing() = runBlocking {
+        cacheCurrentLocalFiles(5)
+        val saves = localSaves()
+        val changed = cloudFile("SaveData_0.sav", "played elsewhere".toByteArray())
+        answerPartially(
+            partial = savesList(6, listOf(changed), isOnlyDelta = true),
+            full = makeCloudFileChangeList(cloudChangeNumber = 0),
+        )
+        stubSingleFileDownload("played elsewhere".toByteArray())
+
+        val result = syncSaves()
+
+        assertEquals(SyncResult.Success, result.syncResult)
+        assertEquals(saves + ("SaveData_0.sav" to "played elsewhere"), localSaves())
+        assertEquals(6L, storedChangeNumber())
+    }
+
+    // The caller retries a sync whose request to Steam failed, as with the first request.
+    @Test
+    fun partialList_fullListRequestThrows_theSyncFails_deletesNothing() = runBlocking {
+        cacheCurrentLocalFiles(45)
+        val saves = localSaves()
+        val partial = savesList(44, cloudCopies().values.take(2), isOnlyDelta = true)
+        every { mockSteamCloud.getAppFileListChange(any(), any(), any()) } answers {
+            if (secondArg<Long>() == 0L) {
+                CompletableFuture.failedFuture(IOException("no answer"))
+            } else {
+                CompletableFuture.completedFuture(partial)
+            }
+        }
+        stubSingleFileDownload("other save".toByteArray())
+
+        val outcome = runCatching { syncSaves(SaveLocation.Remote) }
+
+        assertTrue("$outcome", outcome.isFailure)
+        assertEquals(saves, localSaves())
+        assertEquals(45L, storedChangeNumber())
+    }
+
+    // The same failed request as the first one: "Keep remote" against an empty list deleted every local save.
+    @Test
+    fun emptyList_keepRemote_deletesNothing() = runBlocking {
+        cacheCurrentLocalFiles(45)
+        val saves = localSaves()
+        every { mockSteamCloud.getAppFileListChange(any(), any(), any()) } returns
+            CompletableFuture.completedFuture(makeCloudFileChangeList(cloudChangeNumber = 0))
+
+        val result = syncSaves(SaveLocation.Remote)
+
+        assertEquals(saves, localSaves())
+        assertEquals(0, result.filesDeleted)
+    }
+
+    @Test
+    fun partialList_equalChangeNumbers_noSecondRequest() = runBlocking {
+        cacheCurrentLocalFiles(45)
+        val saves = localSaves()
+        val cloud = cloudCopies()
+        answerPartially(
+            partial = savesList(45, cloud.values.take(2), isOnlyDelta = true),
+            full = savesList(45, cloud.values.toList()),
+        )
+
+        val result = syncSaves()
+
+        assertEquals(SyncResult.UpToDate, result.syncResult)
+        assertEquals(saves, localSaves())
+        verifyListRequests(1)
+    }
+
+    // A chromium profile's deltas are applied as they are: named files change, files named as deleted go.
+    @Test
+    fun partialList_chromiumProfile_isAppliedAsItIs() = runBlocking {
+        cacheCurrentLocalFiles(5)
+        val saves = localSaves()
+        val changed = cloudFile("SaveData_0.sav", "played elsewhere".toByteArray())
+        val deleted = cloudFile(
+            "SaveData_1.sav",
+            "savedata1 content".toByteArray(),
+            ECloudStoragePersistState.k_ECloudStoragePersistStateDeleted,
+        )
+        answerPartially(
+            partial = savesList(6, listOf(changed, deleted), isOnlyDelta = true),
+            full = savesList(6, emptyList()),
+        )
+        stubSingleFileDownload("played elsewhere".toByteArray())
+        every { mockSteamCloud.clientFileDownload(any(), match { it.endsWith("SaveData_1.sav") }, any(), any(), any()) } returns
+            CompletableFuture.failedFuture(IOException("deleted"))
+
+        val result = syncSaves(chromiumProfileSync = true)
+
+        assertEquals(SyncResult.Success, result.syncResult)
+        assertEquals(saves - "SaveData_1.sav" + ("SaveData_0.sav" to "played elsewhere"), localSaves())
+        assertEquals(1, result.filesDeleted)
+        verifyListRequests(1)
+    }
+
+    @Test
+    fun partialList_chromiumProfile_counterAhead_staysAConflict() = runBlocking {
+        cacheCurrentLocalFiles(45)
+        val cloud = cloudCopies()
+        answerPartially(
+            partial = savesList(44, cloud.values.take(2), isOnlyDelta = true),
+            full = savesList(44, cloud.values.toList()),
+        )
+
+        val result = syncSaves(chromiumProfileSync = true)
+
+        assertEquals(SyncResult.Conflict, result.syncResult)
+        verifyListRequests(1)
+    }
+
     @Test
     fun ufsRefreshPreservesSnapshot_emptyCloudDoesNotDeleteLocalFiles() = runBlocking {
         cacheCurrentLocalFiles(0)
@@ -3024,6 +3400,7 @@ class SteamAutoCloudTest {
         val cloudContent = "remote save data".toByteArray()
         val cloudSha = sha1(cloudContent)
         val mockFile = mock<AppFileInfo>()
+        whenever(mockFile.persistState).thenReturn(ECloudStoragePersistState.k_ECloudStoragePersistStatePersisted)
         whenever(mockFile.filename).thenReturn("SaveData_0.sav")
         whenever(mockFile.shaFile).thenReturn(cloudSha)
         whenever(mockFile.pathPrefixIndex).thenReturn(0)
@@ -3160,6 +3537,7 @@ class SteamAutoCloudTest {
 
         val successfulCloudContent = "fresh autosave from cloud".toByteArray()
         val successfulFile = mock<AppFileInfo>()
+        whenever(successfulFile.persistState).thenReturn(ECloudStoragePersistState.k_ECloudStoragePersistStatePersisted)
         whenever(successfulFile.filename).thenReturn("SaveGames/AutoSaveData.sav")
         whenever(successfulFile.shaFile).thenReturn(sha1(successfulCloudContent))
         whenever(successfulFile.pathPrefixIndex).thenReturn(0)
@@ -3168,12 +3546,13 @@ class SteamAutoCloudTest {
         whenever(successfulFile.rawFileSize).thenReturn(successfulCloudContent.size)
 
         val metadataFailureFile = mock<AppFileInfo>()
-        whenever(metadataFailureFile.filename).thenReturn("SaveGames/SaveData_0.sav")
-        whenever(metadataFailureFile.shaFile).thenReturn(sha1("savedata0 content".toByteArray()))
+        whenever(metadataFailureFile.persistState).thenReturn(ECloudStoragePersistState.k_ECloudStoragePersistStatePersisted)
+        whenever(metadataFailureFile.filename).thenReturn("SaveGames/SaveData_2.sav")
+        whenever(metadataFailureFile.shaFile).thenReturn(sha1("savedata2 content".toByteArray()))
         whenever(metadataFailureFile.pathPrefixIndex).thenReturn(0)
         whenever(metadataFailureFile.hasPathPrefixIndex).thenReturn(true)
         whenever(metadataFailureFile.timestamp).thenReturn(Date())
-        whenever(metadataFailureFile.rawFileSize).thenReturn("savedata0 content".toByteArray().size)
+        whenever(metadataFailureFile.rawFileSize).thenReturn("savedata2 content".toByteArray().size)
 
         val pathPrefix = "%WinMyDocuments%/My Games/TestGame/Steam/76561198025127569"
         val cloudFileChangeList = makeCloudFileChangeList(
@@ -3193,9 +3572,9 @@ class SteamAutoCloudTest {
         whenever(successfulDownloadInfo.rawFileSize).thenReturn(successfulCloudContent.size)
 
         every { mockSteamCloud.clientFileDownload(any(), any(), any(), any(), any()) } answers {
-            when (val path = secondArg<String>()) {
+            when (val path = secondArg<String>().replace('\\', '/')) {
                 "$pathPrefix/SaveGames/AutoSaveData.sav" -> CompletableFuture.completedFuture(successfulDownloadInfo)
-                "$pathPrefix/SaveGames/SaveData_0.sav" -> CompletableFuture<FileDownloadInfo>().also {
+                "$pathPrefix/SaveGames/SaveData_2.sav" -> CompletableFuture<FileDownloadInfo>().also {
                     it.completeExceptionally(IOException("metadata lookup failed"))
                 }
                 else -> error("Unexpected path: $path")
