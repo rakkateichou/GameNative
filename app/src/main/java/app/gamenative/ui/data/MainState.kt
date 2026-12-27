@@ -2,6 +2,7 @@ package app.gamenative.ui.data
 
 import app.gamenative.data.BootAdItem
 import app.gamenative.enums.AppTheme
+import app.gamenative.launch.LaunchPace
 import app.gamenative.ui.enums.ConnectionState
 import app.gamenative.ui.screen.PluviaScreen
 import com.materialkolor.PaletteStyle
@@ -28,7 +29,10 @@ data class MainState(
     val alreadyClearedBootingSplash: Boolean = false,
     val bootingSplashText: String = "Booting...",
     val bootingSplashProgress: Float = -1f,
-    val bootingSplashHeroImageUrl: String = "",
+    // null while the game's art is still being looked up
+    val bootingSplashArt: SplashArt? = null,
+    // the time of the launch the splash is showing
+    val launchPace: LaunchPace? = null,
     val bootAd: BootAdItem? = null,
 
     // Connection state for background reconnection

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import android.os.SystemClock
@@ -54,24 +53,21 @@ import com.posthog.PostHog
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -80,9 +76,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -102,22 +96,25 @@ import app.gamenative.data.FeaturedCta
 import app.gamenative.data.localizedBody
 import app.gamenative.data.localizedLabel
 import app.gamenative.data.localizedTitle
+import app.gamenative.launch.LaunchPace
+import app.gamenative.ui.data.SplashArt
 import app.gamenative.ui.screen.library.FeaturedCtaButton
-import app.gamenative.ui.theme.BrandGradient
 import app.gamenative.ui.theme.PluviaTheme
 import com.skydoves.landscapist.ImageOptions
 import com.skydoves.landscapist.coil.CoilImage
 import java.io.File
-import kotlin.math.sin
-import kotlin.random.Random
 
 @Composable
 fun BootingSplash(
     visible: Boolean = true,
     text: String = "Initializing...",
     progress: Float = -1f, // -1 for indeterminate, 0-1 for determinate
-    heroImageUrl: String = "",
+    // null while the game's art is still being looked up
+    art: SplashArt? = SplashArt(),
+    // null: the splash goes by [progress] alone
+    pace: LaunchPace? = null,
     bootAd: BootAdItem? = null,
+    // run by the device's Back; the splash shows no button for it
     onAbort: (() -> Unit)? = null,
     onDismissAd: ((optOut: Boolean) -> Unit)? = null,
     // false when the splash comes up over a screen it must hide at once (a launch from another app)
@@ -125,48 +122,11 @@ fun BootingSplash(
 ) {
     val skipAction = LaunchSkip.action.collectAsStateWithLifecycle().value
 
-    // Tips rotation (no animation cost, safe outside visibility check)
     val context = LocalContext.current
-    val tips = remember(context) {
-        listOf(
-            context.getString(R.string.game_launch_tip_1),
-            context.getString(R.string.game_launch_tip_2, context.getString(R.string.option_open_container)),
-            context.getString(R.string.game_launch_tip_3),
-            context.getString(R.string.game_launch_tip_4),
-            context.getString(R.string.game_launch_tip_5, context.getString(R.string.option_test_graphics)),
-            context.getString(R.string.game_launch_tip_6),
-            context.getString(R.string.game_launch_tip_7),
-            context.getString(R.string.game_launch_tip_8),
-            context.getString(R.string.game_launch_tip_9, context.getString(R.string.option_open_container)),
-            context.getString(R.string.game_launch_tip_10),
-            context.getString(R.string.game_launch_tip_11),
-            context.getString(R.string.game_launch_tip_12),
-            context.getString(R.string.game_launch_tip_13),
-            context.getString(R.string.game_launch_tip_14),
-            context.getString(R.string.game_launch_tip_15),
-            context.getString(R.string.game_launch_tip_16),
-            context.getString(R.string.game_launch_tip_17),
-            context.getString(R.string.game_launch_tip_18),
-            context.getString(R.string.game_launch_tip_19),
-            context.getString(R.string.game_launch_tip_20),
-            context.getString(R.string.game_launch_tip_21),
-            context.getString(R.string.game_launch_tip_22),
-            context.getString(R.string.game_launch_tip_23),
-            context.getString(R.string.game_launch_tip_24, context.getString(R.string.option_test_graphics)),
-            context.getString(R.string.game_launch_tip_25),
-        )
-    }
+    var aborted by remember(pace?.startedAtMs) { mutableStateOf(false) }
+    val shownProgress = shownProgress(visible = visible, aborted = aborted, pace = pace, reported = progress)
 
-    var tipIndex by remember { mutableStateOf(if (tips.isNotEmpty()) Random.nextInt(tips.size) else 0) }
-
-    LaunchedEffect(visible, tips) {
-        while (visible && tips.isNotEmpty()) {
-            delay(8000)
-            tipIndex = (tipIndex + 1) % tips.size
-        }
-    }
-
-    // Sponsor backdrop rotates hero art + screenshots, tips-style
+    // Sponsor backdrop rotates hero art + screenshots
     val adImages = remember(bootAd?.campaignId) {
         bootAd?.let { ad -> (listOf(ad.imageUrl) + ad.screenshots).filter { it.isNotEmpty() } } ?: emptyList()
     }
@@ -193,77 +153,24 @@ fun BootingSplash(
     AnimatedVisibility(
         visible = visible,
         enter = if (fadeInOnShow) fadeIn(animationSpec = tween(durationMillis = 400)) else EnterTransition.None,
-        exit = fadeOut(animationSpec = tween(durationMillis = 300)),
+        exit = fadeOut(animationSpec = tween(durationMillis = 700)),
     ) {
-        // Animations only run while visible (inside AnimatedVisibility scope)
-        val infiniteTransition = rememberInfiniteTransition(label = "bootSplash")
+        // not while it fades out: the game has started by then
+        BackHandler(enabled = visible && onAbort != null) {
+            aborted = true
+            onAbort?.invoke()
+        }
+
         val scrimColor = MaterialTheme.colorScheme.scrim
-        var heroImageFailed by remember(heroImageUrl) { mutableStateOf(false) }
         var adImageFailed by remember(bootAd?.campaignId) { mutableStateOf(false) }
         val activeAd = if (adImageFailed) null else bootAd
 
-        val glowAlpha by infiniteTransition.animateFloat(
-            initialValue = 0.4f,
-            targetValue = 0.8f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(2000, easing = EaseInOutCubic),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "glowPulse",
-        )
-
-        val logoScale by infiniteTransition.animateFloat(
-            initialValue = 1f,
-            targetValue = 1.02f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(3000, easing = EaseInOutSine),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "logoScale",
-        )
-
-        val shimmerPosition by infiniteTransition.animateFloat(
-            initialValue = -0.3f,
-            targetValue = 1.3f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(1500, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
-            ),
-            label = "shimmer",
-        )
-
-        val particlePhase by infiniteTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(20000, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
-            ),
-            label = "particlePhase",
-        )
-
-        val useHeroBackdrop = heroImageUrl.isNotEmpty() && !heroImageFailed
-
         Box(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black),
             contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.background,
-                                PluviaTheme.colors.surfacePanel,
-                                MaterialTheme.colorScheme.background,
-                            ),
-                        ),
-                    ),
-            )
-
-            AmbientParticles(phase = particlePhase)
-
             LaunchedEffect(visible, activeAd?.campaignId, adVideoUri) {
                 timber.log.Timber.tag("BootAdTrace").i(
                     "splash: visible=%s activeAd=%s video=%s", visible, activeAd?.campaignId, adVideoUri != null,
@@ -274,7 +181,6 @@ fun BootingSplash(
                     BootAdVideo(
                         uri = adVideoUri,
                         fallbackImageUrl = activeAd.imageUrl,
-                        controlsStartPadding = if (onAbort != null) 60.dp else 0.dp,
                     )
                 } else Crossfade(
                     targetState = adImageIndex,
@@ -316,52 +222,18 @@ fun BootingSplash(
                             ),
                         ),
                 )
-            } else if (useHeroBackdrop) {
-                val desaturate = remember {
-                    ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
-                }
-
-                CoilImage(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            scaleX = 1.06f
-                            scaleY = 1.06f
-                        }
-                        .alpha(0.38f)
-                        .blur(7.dp),
-                    imageModel = { heroImageUrl },
-                    imageOptions = ImageOptions(
-                        contentScale = ContentScale.Crop,
-                        contentDescription = null,
-                        colorFilter = desaturate,
-                    ),
-                    loading = {},
-                    failure = {
-                        heroImageFailed = true
-                    },
-                    previewPlaceholder = painterResource(R.drawable.ic_logo_color),
-                )
-
-                // Single soft legibility scrim: light at the top, building toward the
-                // bottom where the status/tips text sits. No heavy top/bottom bands.
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            brush = Brush.verticalGradient(
-                                colorStops = arrayOf(
-                                    0.0f to scrimColor.copy(alpha = 0.48f),
-                                    0.4f to scrimColor.copy(alpha = 0.48f),
-                                    1.0f to scrimColor.copy(alpha = 0.62f),
-                                ),
-                            ),
-                        ),
-                )
             }
 
-            // Main content
             if (activeAd != null) {
+                val shimmerPosition by rememberInfiniteTransition(label = "bootSplash").animateFloat(
+                    initialValue = -0.3f,
+                    targetValue = 1.3f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(1500, easing = LinearEasing),
+                        repeatMode = RepeatMode.Restart,
+                    ),
+                    label = "shimmer",
+                )
                 BootAdContent(
                     ad = activeAd,
                     onDismiss = onDismissAd,
@@ -376,143 +248,39 @@ fun BootingSplash(
                     scrimColor = scrimColor,
                     onSkip = skipAction,
                 )
-            } else Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(horizontal = 32.dp),
-            ) {
-                Spacer(modifier = Modifier.weight(0.4f))
-
-                // Logo with glow effect
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.scale(logoScale),
-                ) {
-                    // Glow layer (blurred behind)
-                    Text(
-                        text = "GameNative",
-                        style = MaterialTheme.typography.displaySmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 36.sp,
-                            letterSpacing = 2.sp,
-                        ),
-                        color = PluviaTheme.colors.accentCyan.copy(alpha = glowAlpha * 0.6f),
-                        modifier = Modifier
-                            .blur(20.dp)
-                            .padding(20.dp)
-                            .alpha(glowAlpha),
-                    )
-
-                    // Main logo text
-                    Text(
-                        text = "GameNative",
-                        style = MaterialTheme.typography.displaySmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 36.sp,
-                            letterSpacing = 2.sp,
-                            shadow = Shadow(
-                                color = PluviaTheme.colors.accentCyan.copy(alpha = 0.5f),
-                                offset = Offset(0f, 0f),
-                                blurRadius = 20f,
-                            ),
-                            brush = Brush.horizontalGradient(
-                                colors = BrandGradient,
-                            ),
-                        ),
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(28.dp))
-
-                ProgressBar(
-                    progress = progress,
-                    shimmerPosition = shimmerPosition,
-                    modifier = Modifier
-                        .fillMaxWidth(0.7f)
-                        .height(4.dp),
+            } else {
+                SlatsSplash(
+                    art = art,
+                    status = text,
+                    progress = { shownProgress.floatValue },
+                    onSkip = skipAction,
                 )
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // Status text
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = FontWeight.Medium,
-                        letterSpacing = 1.sp,
-                        shadow = Shadow(
-                            color = scrimColor.copy(alpha = if (useHeroBackdrop) 0.9f else 0f),
-                            offset = Offset(0f, 1f),
-                            blurRadius = 6f,
-                        ),
-                    ),
-                    color = if (useHeroBackdrop) {
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f)
-                    } else {
-                        Color.White.copy(alpha = 0.7f)
-                    },
-                    textAlign = TextAlign.Center,
-                )
-
-                SplashSkipButton(onSkip = skipAction)
-
-                Spacer(modifier = Modifier.height(15.dp))
-                Spacer(modifier = Modifier.weight(0.3f))
-
-                // Tips section
-                if (tips.isNotEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 48.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Crossfade(
-                            targetState = tipIndex,
-                            animationSpec = tween(durationMillis = 800, easing = EaseInOutCubic),
-                            label = "tipCrossfade",
-                        ) { idx ->
-                            Text(
-                                text = tips[idx],
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    lineHeight = 20.sp,
-                                    shadow = Shadow(
-                                        color = scrimColor.copy(alpha = if (useHeroBackdrop) 0.9f else 0f),
-                                        offset = Offset(0f, 1f),
-                                        blurRadius = 6f,
-                                    ),
-                                ),
-                                color = if (useHeroBackdrop) {
-                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.76f)
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 24.dp),
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (onAbort != null) {
-                IconButton(
-                    onClick = onAbort,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(12.dp)
-                        .background(Color.Black.copy(alpha = 0.45f), CircleShape),
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.back),
-                        tint = Color.White,
-                    )
-                }
             }
         }
     }
+}
+
+/**
+ * What the strips show: never less than before, and full once the game is there. The boot steps report in leaps, so
+ * it closes in on them rather than jumping.
+ */
+@Composable
+private fun shownProgress(visible: Boolean, aborted: Boolean, pace: LaunchPace?, reported: Float): FloatState {
+    val shown = remember(pace?.startedAtMs) { mutableFloatStateOf(0f) }
+    val latest by rememberUpdatedState(reported)
+    LaunchedEffect(shown, visible, aborted, pace) {
+        if (aborted) return@LaunchedEffect
+        if (!visible) {
+            if (shown.floatValue > 0f) animate(shown.floatValue, 1f, animationSpec = tween(450)) { value, _ -> shown.floatValue = value }
+            return@LaunchedEffect
+        }
+        while (true) {
+            val target = pace?.progress(SystemClock.elapsedRealtime(), latest) ?: latest
+            if (target > shown.floatValue) shown.floatValue += (target - shown.floatValue) * 0.15f
+            delay(33)
+        }
+    }
+    return shown
 }
 
 @OptIn(UnstableApi::class)
@@ -520,7 +288,6 @@ fun BootingSplash(
 private fun BootAdVideo(
     uri: Uri,
     fallbackImageUrl: String,
-    controlsStartPadding: Dp = 0.dp,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -615,7 +382,7 @@ private fun BootAdVideo(
             },
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(start = 12.dp + controlsStartPadding, top = 12.dp)
+                .padding(start = 12.dp, top = 12.dp)
                 .background(Color.Black.copy(alpha = 0.45f), CircleShape),
         ) {
             Icon(
@@ -803,7 +570,7 @@ private fun BootAdContent(
                 textAlign = TextAlign.Center,
             )
 
-            SplashSkipButton(onSkip = onSkip)
+            SplashSkipButton(onSkip = onSkip, modifier = Modifier.padding(top = 12.dp))
         }
 
         if (showDismissSheet && onDismiss != null) {
@@ -826,9 +593,11 @@ private fun BootAdContent(
 
 // Never requests focus: a player pressing A while the game boots must not skip by accident.
 @Composable
-private fun SplashSkipButton(
+internal fun SplashSkipButton(
     onSkip: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    ink: Color = Color.White,
+    ground: Color = Color.Black,
 ) {
     AnimatedVisibility(
         visible = onSkip != null,
@@ -843,14 +612,13 @@ private fun SplashSkipButton(
             onClick = { onSkip?.invoke() },
             interactionSource = interaction,
             shape = shape,
-            border = BorderStroke(1.dp, Color.White.copy(alpha = if (focused) 0.7f else 0.3f)),
+            border = BorderStroke(1.dp, ink.copy(alpha = if (focused) 0.7f else 0.3f)),
             colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = Color.Black.copy(alpha = if (focused) 0.65f else 0.45f),
-                contentColor = Color.White,
+                containerColor = ground.copy(alpha = if (focused) 0.65f else 0.45f),
+                contentColor = ink,
             ),
             contentPadding = PaddingValues(start = 18.dp, end = 12.dp),
             modifier = Modifier
-                .padding(top = 12.dp)
                 .height(36.dp)
                 .focusRing(interaction, shape, width = 2.dp),
         ) {
@@ -1127,54 +895,6 @@ private fun BootQuizCard(
 }
 
 @Composable
-private fun AmbientParticles(
-    phase: Float,
-    modifier: Modifier = Modifier,
-) {
-    val particleColor = PluviaTheme.colors.accentCyan
-
-    val particles = remember {
-        List(12) {
-            ParticleData(
-                baseX = Random.nextFloat(),
-                baseY = Random.nextFloat(),
-                size = Random.nextFloat() * 3f + 1f,
-                speed = Random.nextFloat() * 0.5f + 0.5f,
-                phaseOffset = Random.nextFloat() * 360f,
-            )
-        }
-    }
-
-    Canvas(modifier = modifier.fillMaxSize()) {
-        particles.forEach { particle ->
-            val animatedPhase = (phase + particle.phaseOffset) * particle.speed
-            val radians = Math.toRadians(animatedPhase.toDouble())
-
-            val offsetX = (sin(radians) * 30).toFloat()
-            val offsetY = (sin(radians * 0.7) * 20).toFloat()
-
-            val x = particle.baseX * size.width + offsetX
-            val y = particle.baseY * size.height + offsetY
-            val alpha = (0.15f + 0.15f * sin(radians * 2).toFloat()).coerceIn(0f, 0.3f)
-
-            drawCircle(
-                color = particleColor.copy(alpha = alpha),
-                radius = particle.size.dp.toPx(),
-                center = Offset(x, y),
-            )
-        }
-    }
-}
-
-private data class ParticleData(
-    val baseX: Float,
-    val baseY: Float,
-    val size: Float,
-    val speed: Float,
-    val phaseOffset: Float,
-)
-
-@Composable
 private fun ProgressBar(
     progress: Float,
     shimmerPosition: Float,
@@ -1188,17 +908,12 @@ private fun ProgressBar(
             .clip(RoundedCornerShape(2.dp))
             .background(PluviaTheme.colors.borderDefault.copy(alpha = 0.3f)),
     ) {
-        // Progress fill with gradient
         Box(
             modifier = Modifier
                 .fillMaxHeight()
                 .fillMaxWidth(actualProgress)
                 .clip(RoundedCornerShape(2.dp))
-                .background(
-                    Brush.horizontalGradient(
-                        colors = BrandGradient,
-                    ),
-                ),
+                .background(Color.White.copy(alpha = 0.9f)),
         )
 
         // Shimmer overlay

@@ -1,5 +1,8 @@
 package app.gamenative.ui.model
 
+import android.os.SystemClock
+import android.net.Uri
+import app.gamenative.service.store.StoreAdapters
 import app.gamenative.service.store.StoreGames
 import android.content.Context
 import android.os.Process
@@ -21,7 +24,10 @@ import app.gamenative.enums.LoginResult
 import app.gamenative.display.GameNativeDrm
 import app.gamenative.events.AndroidEvent
 import app.gamenative.events.SteamEvent
+import app.gamenative.launch.CocoonArt
 import app.gamenative.launch.LaunchCurtain
+import app.gamenative.launch.ExternalLaunch
+import app.gamenative.launch.LaunchPace
 import app.gamenative.ui.enums.Orientation
 import java.util.EnumSet
 import app.gamenative.service.ActiveGameRegistry
@@ -33,6 +39,7 @@ import app.gamenative.utils.BootAdView
 import app.gamenative.utils.ConversionTracker
 import app.gamenative.utils.CustomGameScanner
 import app.gamenative.ui.data.MainState
+import app.gamenative.ui.data.SplashArt
 import app.gamenative.ui.enums.ConnectionState
 import app.gamenative.ui.screen.PluviaScreen
 import app.gamenative.ui.screen.support.SupportAppliedRun
@@ -66,8 +73,13 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -104,6 +116,17 @@ class MainViewModel @Inject constructor(
     private var bootAdDwellReported = false
     private var bootAwaitingGameWindow = false
     private var gameWindowSeen = false
+    /** Back was pressed on the splash of the current boot. */
+    @Volatile
+    var bootAborted = false
+        private set
+
+    private var externalLaunch: ExternalLaunch? = null
+    private var abandonedLaunchWait: Job? = null
+
+    /** The launch whose time is being taken, from the splash's first frame to the game's window. */
+    private var timedLaunch: String? = null
+    private var bootingSplashArtAppId: String? = null
     private var pendingWarmPitch: Pair<String, Boolean>? = null
 
     private fun warmPitchAllowed(): Boolean {
@@ -133,6 +156,12 @@ class MainViewModel @Inject constructor(
         data object OnBackPressed : MainUiEvent()
         data object OnLoggedOut : MainUiEvent()
         data object LaunchApp : MainUiEvent()
+
+        /** The boot was aborted before the game's screen was up, so there is no session to close. */
+        data object BootAborted : MainUiEvent()
+
+        /** The user backed out of a launch from another app before its boot, and its last step is through. */
+        data object LaunchAbandoned : MainUiEvent()
         data class ExternalGameLaunch(val appId: String, val execArgs: String?) : MainUiEvent()
         data class OnLogonEnded(val result: LoginResult) : MainUiEvent()
         data class SteamDisconnected(val isTerminal: Boolean) : MainUiEvent()
@@ -316,6 +345,7 @@ class MainViewModel @Inject constructor(
         bootingSplashTimeoutJob?.cancel()
         bootingSplashTimeoutJob = null
         bootAwaitingGameWindow = false
+        stopLaunchClock(reachedGame = true)
         setShowBootingSplash(false)
     }
 
@@ -452,7 +482,10 @@ class MainViewModel @Inject constructor(
 
     fun setShowBootingSplash(value: Boolean) {
         // Single choke point for every dismissal path, so boot reporting can never outlive the splash.
-        if (!value) BootProgress.stop()
+        if (!value) {
+            BootProgress.stop()
+            stopLaunchClock(reachedGame = false)
+        }
         val wasShowing = _state.value.showBootingSplash
         if (value && !wasShowing) {
             // The splash hides and re-shows between boot phases; a quick re-show is the same
@@ -514,8 +547,29 @@ class MainViewModel @Inject constructor(
         _state.update { it.copy(bootingSplashText = value) }
     }
 
-    fun setBootingSplashHeroImageUrl(url: String) {
-        _state.update { it.copy(bootingSplashHeroImageUrl = url) }
+    fun setBootingSplashArt(appId: String, art: SplashArt?) {
+        bootingSplashArtAppId = appId
+        _state.update { it.copy(bootingSplashArt = art) }
+    }
+
+    /** Starts taking the time of [appId]'s launch, unless that already runs since the launch's first frame. */
+    fun startLaunchClock(appId: String) {
+        if (timedLaunch == appId) return
+        timedLaunch = appId
+        val expected = LaunchPace.expectedMs(PrefManager.launchTimes[appId].orEmpty())
+        _state.update { it.copy(launchPace = LaunchPace(SystemClock.elapsedRealtime(), expected)) }
+    }
+
+    /** Only a launch that [reachedGame] says how long the game takes; one that failed or was aborted doesn't. */
+    fun stopLaunchClock(reachedGame: Boolean) {
+        val appId = timedLaunch ?: return
+        timedLaunch = null
+        val state = _state.value
+        val pace = state.launchPace ?: return
+        if (!reachedGame || state.bootToContainer || state.testGraphics || state.diagnostics || state.debugRun) return
+        val took = SystemClock.elapsedRealtime() - pace.startedAtMs
+        Timber.i("Launch of $appId took $took ms (expected ${pace.expectedMs})")
+        PrefManager.launchTimes = PrefManager.launchTimes.let { it + (appId to LaunchPace.remember(it[appId].orEmpty(), took)) }
     }
 
     // Connection state management
@@ -665,8 +719,13 @@ class MainViewModel @Inject constructor(
     }
 
     fun launchAppWithArgs(context: Context, appId: String, execArgs: String?) {
+        if (externalLaunch?.abandoned == true) {
+            Timber.tag("IntentLaunch").i("Not starting $appId: the user backed out of the launch")
+            return
+        }
         gameSessionStartTime = System.currentTimeMillis()
         gameWindowSeen = false
+        bootAborted = false
         gamePlayedThisSession = true
         PrefManager.hasAttemptedGameLaunch = true
         PendingSaveUploads.remove(context, appId)
@@ -689,6 +748,9 @@ class MainViewModel @Inject constructor(
 
             // A new launch is a new impression: never reuse the previous launch's ad.
             bootAdHiddenAtMs = 0L
+            // never the previous game's art while this one's is looked up
+            if (bootingSplashArtAppId != appId) setBootingSplashArt(appId, null)
+            startLaunchClock(appId)
             setShowBootingSplash(true)
             setExecArgs(execArgs)
             gameWindowWaitJob?.cancel()
@@ -712,8 +774,7 @@ class MainViewModel @Inject constructor(
                 return@launch
             }
 
-            val heroUrl = bootingSplashHeroUrl(appId)
-            setBootingSplashHeroImageUrl(heroUrl)
+            setBootingSplashArt(appId, splashArt(appId))
 
             val apiJob = viewModelScope.async(Dispatchers.IO) {
                 val container = ContainerUtils.getOrCreateContainer(context, appId)
@@ -738,6 +799,11 @@ class MainViewModel @Inject constructor(
             delay(100)
 
             val container = apiJob.await()
+            if (bootAborted) {
+                IntentLaunchManager.clearTemporaryOverride(appId)
+                _uiEvent.send(MainUiEvent.BootAborted)
+                return@launch
+            }
             if (container.isLaunchHeadlessSteam && !bootAwaitingGameWindow) {
                 bootAwaitingGameWindow = true
                 startBootGameExitWatch(context, appId)
@@ -758,42 +824,50 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    /** The art the booting splash shows for [appId], empty when the game has none. */
-    suspend fun bootingSplashHeroUrl(appId: String): String = withContext(Dispatchers.IO) {
+    /**
+     * The art the booting splash shows for [appId]: what the Cocoon launcher shows for it, or else the store's.
+     * No heroes when the game has none, or while a cold start hasn't read the store's data yet.
+     */
+    suspend fun splashArt(appId: String): SplashArt = withContext(Dispatchers.IO) {
         val gameSource = ContainerUtils.extractGameSourceFromContainerId(appId)
         val gameId = ContainerUtils.extractGameIdFromContainerId(appId)
+        val name = ContainerUtils.resolveGameName(appId).takeIf { it != "Unknown" }.orEmpty()
+        val heroes = mutableListOf<String?>()
+        val logos = mutableListOf<String?>()
+        val cocoon = CocoonArt.onDevice()
+        cocoon.find(CocoonArt.Kind.HERO, gameId, name, isSteam = gameSource == GameSource.STEAM)?.let { heroes += Uri.fromFile(it).toString() }
+        cocoon.find(CocoonArt.Kind.LOGO, gameId, name, isSteam = gameSource == GameSource.STEAM)?.let { logos += Uri.fromFile(it).toString() }
         when (gameSource) {
-            GameSource.STEAM -> {
-                val steamApp = SteamService.getAppInfoOf(gameId)
-                steamApp?.getHeroUrl()?.ifEmpty { steamApp.headerUrl } ?: ""
+            GameSource.STEAM -> SteamService.getAppInfoOf(gameId)?.let { app ->
+                if (app.libraryAssets.libraryHero.image2x.isNotEmpty()) heroes += app.getHeroUrl(large = true)
+                heroes += listOf(app.getHeroUrl(), app.headerUrl)
+                logos += listOf(app.getLogoUrl(large = true), app.getLogoUrl())
             }
-            GameSource.GOG -> {
-                val game = GOGService.getGOGGameOf(gameId.toString())
-                game?.backgroundUrl?.ifEmpty { game.imageUrl } ?: ""
+            GameSource.GOG -> GOGService.getGOGGameOf(gameId.toString())?.let { heroes += listOf(it.backgroundUrl, it.imageUrl) }
+            GameSource.EPIC -> EpicService.getEpicGameOf(gameId)?.let {
+                heroes += listOf(it.artPortrait, it.artSquare, it.artCover)
+                logos += it.artLogo
             }
-            GameSource.EPIC -> {
-                val game = EpicService.getEpicGameOf(gameId)
-                game?.artPortrait?.ifEmpty { game.artCover.ifEmpty { game.artSquare } } ?: ""
+            GameSource.AMAZON -> AmazonService.getAmazonGameByAppId(gameId)?.let { heroes += listOf(it.heroUrl, it.artUrl) }
+            GameSource.EA, GameSource.UBISOFT -> StoreGames.game(gameId)?.let {
+                heroes += listOf(it.heroUrl, it.coverUrl)
+                logos += StoreAdapters.of(gameSource)?.logoUrl(it)
             }
-            GameSource.AMAZON -> {
-                val game = AmazonService.getAmazonGameByAppId(gameId)
-                game?.heroUrl?.ifEmpty { game.artUrl } ?: ""
-            }
-            GameSource.EA, GameSource.UBISOFT -> StoreGames.game(gameId)?.let { it.heroUrl.ifEmpty { it.coverUrl } }.orEmpty()
-            GameSource.CUSTOM_GAME -> {
-                val folderPath = CustomGameScanner.getFolderPathFromAppId(appId) ?: return@withContext ""
-                val folder = java.io.File(folderPath)
-                val heroFile = folder.listFiles()?.firstOrNull { file ->
-                    file.isFile &&
-                        file.name.startsWith("steamgriddb_hero", ignoreCase = true) &&
-                        !file.name.contains("grid_", ignoreCase = true) &&
-                        (file.name.endsWith(".png", ignoreCase = true) ||
-                            file.name.endsWith(".jpg", ignoreCase = true) ||
-                            file.name.endsWith(".webp", ignoreCase = true))
-                }
-                heroFile?.let { android.net.Uri.fromFile(it).toString() } ?: ""
+            GameSource.CUSTOM_GAME -> CustomGameScanner.getFolderPathFromAppId(appId)?.let { path ->
+                val pictures = java.io.File(path).listFiles { file -> file.isFile && file.extension.lowercase() in setOf("png", "jpg", "webp") }.orEmpty()
+                fun named(prefix: String) = pictures.firstOrNull {
+                    it.name.startsWith(prefix, ignoreCase = true) && !it.name.contains("grid_", ignoreCase = true)
+                }?.let { Uri.fromFile(it).toString() }
+                heroes += named("steamgriddb_hero")
+                logos += named("steamgriddb_logo")
             }
         }
+        SplashArt(
+            name = name,
+            heroes = heroes.filterNotNull().filter { it.isNotEmpty() }.distinct(),
+            logos = logos.filterNotNull().filter { it.isNotEmpty() }.distinct(),
+            lightGround = gameSource == GameSource.STEAM && gameId in SplashArt.OUTLINED_LOGOS,
+        )
     }
 
     fun exitSteamApp(context: Context, appId: String, onComplete: (() -> Unit)? = null) {
@@ -1009,6 +1083,7 @@ class MainViewModel @Inject constructor(
                 bootAwaitingGameWindow = false
                 bootingSplashTimeoutJob?.cancel()
                 bootingSplashTimeoutJob = null
+                stopLaunchClock(reachedGame = true)
                 setShowBootingSplash(false)
                 // See onClearBootingSplash's kdoc — broadcast so MainActivity's own instance clears
                 // too when this call is actually running on ImmersiveXrActivity's separate instance.
@@ -1183,8 +1258,37 @@ class MainViewModel @Inject constructor(
         _state.update { it.copy(bootAd = null) }
     }
 
-    /** The splash's back button: hide the splash and close the guest the way a blocked session does. */
+    /** Another app asked for a launch of [appId]; one before it that the user backed out of no longer matters. */
+    fun beginExternalLaunch(appId: String): ExternalLaunch {
+        abandonedLaunchWait?.cancel()
+        abandonedLaunchWait = null
+        return ExternalLaunch(appId).also { externalLaunch = it }
+    }
+
+    /** Whether [launch] is still the one the loading steps on screen belong to. */
+    fun isCurrentLaunch(launch: ExternalLaunch): Boolean = launch === externalLaunch
+
+    /**
+     * Back before the boot: the game won't start. The step under way runs to its end first, so that a cloud save sync
+     * isn't cut off half-way; then [MainUiEvent.LaunchAbandoned] is sent.
+     */
+    @OptIn(FlowPreview::class)
+    fun abandonLaunch() {
+        if (abandonedLaunchWait != null) return
+        Timber.tag("IntentLaunch").i("Launch of ${externalLaunch?.appId} abandoned from the splash")
+        externalLaunch?.abandon()
+        stopLaunchClock(reachedGame = false)
+        abandonedLaunchWait = viewModelScope.launch {
+            // between two steps nothing is loading for a moment
+            state.map { it.loadingDialogVisible }.distinctUntilChanged().debounce(LaunchCurtain.IDLE_LIFT_MS).first { !it }
+            externalLaunch?.let { IntentLaunchManager.clearTemporaryOverride(it.appId) }
+            _uiEvent.send(MainUiEvent.LaunchAbandoned)
+        }
+    }
+
+    /** Back on the splash: hide the splash and close the guest the way a blocked session does. */
     fun abortBoot() {
+        bootAborted = true
         viewModelScope.launch {
             Timber.tag("MainViewModel").i("Boot aborted from the splash")
             bootAwaitingGameWindow = false

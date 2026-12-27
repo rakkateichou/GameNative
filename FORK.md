@@ -13,6 +13,10 @@ The fork's commits on branch `gamenative-r`, on top of an upstream release (`git
 - Its own name and icon badge, and no prompts to install official updates.
 - Signs out instead of crashing when saved sign-ins can no longer be decrypted (after moving data from the official
   app).
+- Its own launch screen: the game's art in slanted strips that take on colour as the launch gets on, with the game's
+  logo and the current step under them. No app name, tips or back button; the device's Back aborts the launch. It uses
+  the art of the Cocoon launcher where there is some. Sponsor cards are off and detailed launch progress is on by
+  default.
 - Its own build and release workflow.
 
 ## Releases

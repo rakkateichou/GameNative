@@ -29,6 +29,7 @@ import android.hardware.input.InputManager
 import android.view.InputDevice
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import app.gamenative.launch.SplashBack
 import app.gamenative.audio.GameNativeAudio
 import app.gamenative.BuildConfig
 import androidx.compose.foundation.BorderStroke
@@ -1850,7 +1851,10 @@ fun XServerScreen(
     // BackHandler registers with OnBackPressedDispatcher to catch that path.
     // Legacy flavor (targetSdk 28) still receives BACK as a KeyEvent, so it keeps
     // master's event-bus route via registerBackAction(gameBack) below.
-    BackHandler(enabled = BuildConfig.MODERN_ANDROID) { gameBack() }
+    BackHandler(enabled = BuildConfig.MODERN_ANDROID) {
+        // a Back that isn't a key ends up here even while the splash covers the game
+        if (immersiveHooks != null || !SplashBack.press()) gameBack()
+    }
 
     DisposableEffect(container) {
         registerBackAction(gameBack)

@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
  * Nothing is emitted unless [start] has been called, so extractions and downloads that happen
  * outside a boot (library installs) can share the same hooks without popping the splash up.
  *
- * All of this sits behind PrefManager.verboseBootProgress and is off by default. With the setting
+ * All of this sits behind PrefManager.verboseBootProgress, which is on by default in this fork. With the setting
  * off, only the phases that reported something before this existed emit, with their original text
  * and an indeterminate bar, so the splash behaves exactly as it used to.
  */

@@ -393,7 +393,9 @@ class ImmersiveXrActivity : androidx.activity.ComponentActivity() {
                 app.gamenative.ui.components.BootingSplash(
                     visible = splashVisible,
                     text = mainState.bootingSplashText,
-                    heroImageUrl = mainState.bootingSplashHeroImageUrl,
+                    progress = mainState.bootingSplashProgress,
+                    art = mainState.bootingSplashArt,
+                    pace = mainState.launchPace,
                     bootAd = mainState.bootAd,
                 )
 

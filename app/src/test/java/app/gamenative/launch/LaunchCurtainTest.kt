@@ -32,6 +32,14 @@ class LaunchCurtainTest {
     }
 
     @Test
+    fun `a launch step shows how much of it is done`() {
+        assertEquals("Downloading saves (42%)", LaunchCurtain.stepText("Downloading saves", 0.42f))
+        assertEquals("Connecting to Steam", LaunchCurtain.stepText("Connecting to Steam", -1f))
+        assertEquals("Connecting to Steam", LaunchCurtain.stepText("Connecting to Steam", 0f))
+        assertEquals("Downloading saves", LaunchCurtain.stepText("Downloading saves", 1f))
+    }
+
+    @Test
     fun `a launch from another app waits for the game's window`() {
         assertTrue(LaunchCurtain.waitsForGameWindow(hasBootCard = false, launchedFromAnotherApp = true))
         assertTrue(LaunchCurtain.waitsForGameWindow(hasBootCard = true, launchedFromAnotherApp = false))

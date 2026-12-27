@@ -43,6 +43,10 @@ object LaunchCurtain {
     /** The loading dialog stays hidden while the curtain shows its step. */
     fun loadingDialogVisible(loadingStepShowing: Boolean, curtainUp: Boolean): Boolean = loadingStepShowing && !curtainUp
 
+    /** A launch step on the splash, with how much of it is done as its detail. [progress] is 0..1, negative if unknown. */
+    fun stepText(message: String, progress: Float): String =
+        if (progress > 0f && progress < 1f) "$message (${(progress * 100).toInt()}%)" else message
+
     /**
      * Whether the booting splash waits for the game's own window before it lifts. A boot card always made it
      * wait; a launch from another app does too, so the launcher hands straight over to the game.

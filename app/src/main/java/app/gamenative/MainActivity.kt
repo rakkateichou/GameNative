@@ -32,6 +32,7 @@ import androidx.lifecycle.lifecycleScope
 import app.gamenative.ui.component.LastInput
 import app.gamenative.html5.host.PAUSE_MEDIA_JS
 import app.gamenative.html5.host.RESUME_MEDIA_JS
+import app.gamenative.launch.SplashBack
 import coil.ImageLoader
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
@@ -759,6 +760,8 @@ class MainActivity : ComponentActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         // Log.d("MainActivity$index", "dispatchKeyEvent(${event.keyCode}):\n$event")
         LastInput.onKey(event)
+
+        if (SplashBack.onKey(event.keyCode, event.action, event.flags, event.repeatCount)) return true
 
         var eventDispatched = PluviaApp.events.emit(AndroidEvent.KeyEvent(event)) { keyEvent ->
             keyEvent.any { it }

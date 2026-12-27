@@ -1680,9 +1680,11 @@ object PrefManager {
             setPref(BOOT_SCREEN_RECOMMENDATIONS_ENABLED, value)
         }
 
-    private val BOOT_SCREEN_ADS_ENABLED = booleanPreferencesKey("boot_screen_ads_enabled")
+    // Off in this fork: the splash belongs to the game. Its own key, because upstream's "boot_screen_ads_enabled"
+    // can hold a stored "on" from before.
+    private val BOOT_SCREEN_ADS_ENABLED = booleanPreferencesKey("boot_screen_ads_enabled_r")
     var bootScreenAdsEnabled: Boolean
-        get() = getPref(BOOT_SCREEN_ADS_ENABLED, true)
+        get() = getPref(BOOT_SCREEN_ADS_ENABLED, false)
         set(value) {
             setPref(BOOT_SCREEN_ADS_ENABLED, value)
         }
@@ -1899,11 +1901,21 @@ object PrefManager {
         get() = getPref(STEAM_CONTROLLER_ENABLED, false)
         set(value) = setPref(STEAM_CONTROLLER_ENABLED, value)
 
-    // Detailed per-step reporting on the boot splash; off means the plain indeterminate bar
+    // Detailed per-step reporting on the boot splash; off means only a few coarse steps are named. On in this fork
     private val VERBOSE_BOOT_PROGRESS = booleanPreferencesKey("verbose_boot_progress")
     var verboseBootProgress: Boolean
-        get() = getPref(VERBOSE_BOOT_PROGRESS, false)
+        get() = getPref(VERBOSE_BOOT_PROGRESS, true)
         set(value) = setPref(VERBOSE_BOOT_PROGRESS, value)
+
+    // How long each game's last launches took, latest last (see LaunchPace)
+    private val LAUNCH_TIMES = stringPreferencesKey("launch_times")
+    var launchTimes: Map<String, List<Long>>
+        get() = try {
+            Json.decodeFromString<Map<String, List<Long>>>(getPref(LAUNCH_TIMES, "{}"))
+        } catch (e: Exception) {
+            emptyMap()
+        }
+        set(value) = setPref(LAUNCH_TIMES, Json.encodeToString(value))
 
     private val FAVORITE_APP_IDS = stringPreferencesKey("favorite_app_ids")
     var favoriteAppIds: Set<String>

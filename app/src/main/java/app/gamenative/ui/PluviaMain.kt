@@ -7,7 +7,9 @@ import android.content.Context
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.content.FileProvider
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -25,6 +27,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -69,6 +72,7 @@ import app.gamenative.enums.PathType
 import app.gamenative.enums.SaveLocation
 import app.gamenative.enums.SyncResult
 import app.gamenative.events.AndroidEvent
+import app.gamenative.events.SteamEvent
 import app.gamenative.gamefixes.GameFixesRegistry
 import app.gamenative.optimize.OptimizeController
 import app.gamenative.service.ActiveGameRegistry
@@ -121,7 +125,10 @@ import app.gamenative.ui.enums.AppOptionMenuType
 import app.gamenative.ui.enums.ConnectionState
 import app.gamenative.launch.AnticheatGate
 import app.gamenative.launch.BaseGameGate
+import app.gamenative.launch.ExternalLaunch
 import app.gamenative.launch.LaunchCurtain
+import app.gamenative.launch.SplashBack
+import app.gamenative.ui.data.SplashArt
 import app.gamenative.launch.LaunchReadiness
 import app.gamenative.launch.SteamAgreementGate
 import app.gamenative.ui.enums.DialogType
@@ -343,8 +350,8 @@ private fun consumePendingSteamLoginError(context: Context) {
 }
 
 private const val LAUNCH_PITCH_COOLDOWN_MS = 5 * 24 * 60 * 60 * 1000L
-private const val LAUNCH_CURTAIN_HERO_TRIES = 8
-private const val LAUNCH_CURTAIN_HERO_RETRY_MS = 250L
+private const val LAUNCH_CURTAIN_ART_TRIES = 8
+private const val LAUNCH_CURTAIN_ART_RETRY_MS = 250L
 
 private fun trackMembershipPrompt(event: String, trigger: String) {
     if (PrefManager.usageAnalyticsEnabled) {
@@ -574,19 +581,20 @@ fun PluviaMain(
     var launchCurtainAppId by remember {
         mutableStateOf(MainActivity.peekPendingLaunchRequest()?.appId?.takeIf { !needsDeferLaunch(context, it) })
     }
-    var launchCurtainHero by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var launchCurtainArt by remember { mutableStateOf<Pair<String, SplashArt>?>(null) }
     LaunchedEffect(launchCurtainAppId) {
         val appId = launchCurtainAppId ?: return@LaunchedEffect
+        viewModel.startLaunchClock(appId)
         // on a cold start the store's game data can arrive a moment after the first frame
-        var url = ""
-        for (attempt in 1..LAUNCH_CURTAIN_HERO_TRIES) {
-            url = viewModel.bootingSplashHeroUrl(appId)
-            if (url.isNotEmpty()) break
-            delay(LAUNCH_CURTAIN_HERO_RETRY_MS)
+        var art = SplashArt()
+        for (attempt in 1..LAUNCH_CURTAIN_ART_TRIES) {
+            art = viewModel.splashArt(appId)
+            if (art.heroes.isNotEmpty()) break
+            delay(LAUNCH_CURTAIN_ART_RETRY_MS)
         }
-        launchCurtainHero = appId to url
+        launchCurtainArt = appId to art
         // the booting splash shows the same art when it takes over, not the last game's
-        viewModel.setBootingSplashHeroImageUrl(url)
+        viewModel.setBootingSplashArt(appId, art)
     }
     LaunchedEffect(launchCurtainAppId, state.showBootingSplash, state.loadingDialogVisible, msgDialogState.visible) {
         if (launchCurtainAppId == null) return@LaunchedEffect
@@ -596,6 +604,7 @@ fun PluviaMain(
             LaunchCurtain.Next.LIFT_IF_STILL_IDLE -> {
                 delay(LaunchCurtain.IDLE_LIFT_MS)
                 Timber.tag("IntentLaunch").i("Launch of $launchCurtainAppId ended before the game booted; lifting the curtain")
+                viewModel.stopLaunchClock(reachedGame = false)
                 launchCurtainAppId = null
             }
         }
@@ -603,7 +612,7 @@ fun PluviaMain(
 
     // shared intent-launch path. resolves isOffline at the call site because intent launches can
     // arrive pre-login (cold-boot via stored creds) and downstream cloud-sync needs a settled answer.
-    val launchIntentApp: (resolvedAppId: String, hasTemporaryOverride: Boolean, execArgs: String?) -> Unit = { resolvedAppId, hasTemporaryOverride, execArgs ->
+    val launchIntentApp: (launch: ExternalLaunch, resolvedAppId: String, hasTemporaryOverride: Boolean, execArgs: String?) -> Unit = { launch, resolvedAppId, hasTemporaryOverride, execArgs ->
         val requestedGameId = runCatching { ContainerUtils.extractGameIdFromContainerId(resolvedAppId) }.getOrNull()
         if (SteamService.keepAlive && requestedGameId != null && ActiveGameRegistry.get()?.appId == requestedGameId) {
             Timber.i("[PluviaMain]: Game $resolvedAppId already running; bringing XServer screen forward")
@@ -628,12 +637,13 @@ fun PluviaMain(
                     context = context,
                     appId = resolvedAppId,
                     useTemporaryOverride = hasTemporaryOverride,
-                    setLoadingDialogVisible = viewModel::setLoadingDialogVisible,
-                    setLoadingProgress = viewModel::setLoadingDialogProgress,
-                    setLoadingMessage = viewModel::setLoadingDialogMessage,
-                    setMessageDialogState = setMessageDialogState,
+                    // a launch the user backed out of may still run a step when the next one is on screen
+                    setLoadingDialogVisible = { if (viewModel.isCurrentLaunch(launch)) viewModel.setLoadingDialogVisible(it) },
+                    setLoadingProgress = { if (viewModel.isCurrentLaunch(launch)) viewModel.setLoadingDialogProgress(it) },
+                    setLoadingMessage = { if (viewModel.isCurrentLaunch(launch)) viewModel.setLoadingDialogMessage(it) },
+                    setMessageDialogState = { if (!launch.abandoned) setMessageDialogState(it) },
                     onSuccess = { launchContext, launchAppId ->
-                        viewModel.launchAppWithArgs(launchContext, launchAppId, execArgs)
+                        if (!launch.abandoned) viewModel.launchAppWithArgs(launchContext, launchAppId, execArgs)
                     },
                     isOffline = isOffline,
                 )
@@ -645,10 +655,15 @@ fun PluviaMain(
     // the login first; before that a game with no container yet reads as not installed.
     // afterSignIn: the library is still syncing right after a sign-in, and a launch before the
     // game's info arrives starts the container with no executable.
-    val resolveIntentLaunch: (appId: String, afterSignIn: Boolean, onInstalled: (finalAppId: String) -> Unit) -> Unit = { appId, afterSignIn, onInstalled ->
-        val resolve = {
+    val resolveIntentLaunch: (appId: String, afterSignIn: Boolean, onInstalled: (launch: ExternalLaunch, finalAppId: String) -> Unit) -> Unit = { appId, afterSignIn, onInstalled ->
+        val launch = viewModel.beginExternalLaunch(appId)
+        val resolve = resolve@{
+            if (launch.abandoned) {
+                if (viewModel.isCurrentLaunch(launch)) viewModel.setLoadingDialogVisible(false)
+                return@resolve
+            }
             when (val resolution = resolveGameAppId(context, appId)) {
-                is GameResolutionResult.Success -> onInstalled(resolution.finalAppId)
+                is GameResolutionResult.Success -> onInstalled(launch, resolution.finalAppId)
 
                 is GameResolutionResult.NotFound -> {
                     val appName = ContainerUtils.resolveGameName(resolution.originalAppId)
@@ -701,13 +716,13 @@ fun PluviaMain(
                 shownPendingLaunchSnackbar = showDeferredLaunchSnackbar(context, launchRequest.appId)
                 return@let
             }
-            resolveIntentLaunch(launchRequest.appId, false) { finalAppId ->
+            resolveIntentLaunch(launchRequest.appId, false) { launch, finalAppId ->
                 if (launchRequest.containerConfig != null) {
                     IntentLaunchManager.applyTemporaryConfigOverride(
                         context, launchRequest.appId, launchRequest.containerConfig,
                     )
                 }
-                launchIntentApp(finalAppId, launchRequest.containerConfig != null, launchRequest.execArgs)
+                launchIntentApp(launch, finalAppId, launchRequest.containerConfig != null, launchRequest.execArgs)
             }
         }
     }
@@ -736,7 +751,7 @@ fun PluviaMain(
             Timber.tag("IntentLaunch")
                 .i("Processing pending launch for ${launchRequest.appId} ($reason)")
             launchCurtainAppId = launchRequest.appId
-            resolveIntentLaunch(launchRequest.appId, reason == PENDING_AFTER_SIGN_IN) { finalAppId ->
+            resolveIntentLaunch(launchRequest.appId, reason == PENDING_AFTER_SIGN_IN) { launch, finalAppId ->
                 if (launchRequest.containerConfig != null) {
                     IntentLaunchManager.applyTemporaryConfigOverride(
                         context, launchRequest.appId, launchRequest.containerConfig,
@@ -749,8 +764,16 @@ fun PluviaMain(
                     }
                 }
                 // finalAppId — track what actually launched (may differ from launchRequest.appId after resolution)
-                launchIntentApp(finalAppId, launchRequest.containerConfig != null, launchRequest.execArgs)
+                launchIntentApp(launch, finalAppId, launchRequest.containerConfig != null, launchRequest.execArgs)
             }
+        }
+    }
+
+    val leaveForLauncher: () -> Unit = {
+        if (MainActivity.wasLaunchedViaExternalIntent) {
+            Timber.d("[IntentLaunch]: No game to show; finishing activity to return to external launcher")
+            MainActivity.wasLaunchedViaExternalIntent = false
+            (context as? android.app.Activity)?.finish()
         }
     }
 
@@ -758,6 +781,10 @@ fun PluviaMain(
         viewModel.uiEvent.collect { event ->
             when (event) {
                 MainViewModel.MainUiEvent.LaunchApp -> {
+                    if (viewModel.bootAborted) {
+                        leaveForLauncher()
+                        return@collect
+                    }
                     // bootToContainer (Open Container) forces wine routing for html5.
                     if (!state.bootToContainer &&
                         withContext(Dispatchers.IO) {
@@ -789,13 +816,21 @@ fun PluviaMain(
                     }
 
                     launchCurtainAppId = event.appId
-                    resolveIntentLaunch(event.appId, false) { finalAppId ->
+                    resolveIntentLaunch(event.appId, false) { launch, finalAppId ->
                         launchIntentApp(
+                            launch,
                             finalAppId,
                             IntentLaunchManager.hasTemporaryOverride(finalAppId),
                             event.execArgs,
                         )
                     }
+                }
+
+                MainViewModel.MainUiEvent.BootAborted -> leaveForLauncher()
+
+                MainViewModel.MainUiEvent.LaunchAbandoned -> {
+                    MainActivity.wasLaunchedViaExternalIntent = true
+                    leaveForLauncher()
                 }
 
                 MainViewModel.MainUiEvent.OnBackPressed -> {
@@ -1677,6 +1712,7 @@ fun PluviaMain(
     )
 
     BackHandler(enabled = state.loadingDialogVisible && !SteamService.keepAlive) {
+        SplashBack.press()
         // TODO: Make prelaunch/loading operations cancellable so Back can exit safely.
     }
 
@@ -2190,26 +2226,44 @@ fun PluviaMain(
                 }
             }
 
+            val lifecycleOwner = LocalLifecycleOwner.current
+            val splashBackOwner = remember(lifecycleOwner) {
+                object : OnBackPressedDispatcherOwner, LifecycleOwner by lifecycleOwner {
+                    override val onBackPressedDispatcher = SplashBack.dispatcher
+                }
+            }
             Box(modifier = Modifier.zIndex(10f)) {
-                BootingSplash(
-                    visible = state.showBootingSplash || launchCurtainUp,
-                    text = when {
-                        !launchCurtainUp -> state.bootingSplashText
-                        state.loadingDialogVisible -> state.loadingDialogMessage
-                        else -> ""
-                    },
-                    progress = if (launchCurtainUp && state.loadingDialogVisible) state.loadingDialogProgress else state.bootingSplashProgress,
-                    heroImageUrl = if (launchCurtainUp) {
-                        launchCurtainHero?.takeIf { it.first == launchCurtainAppId }?.second.orEmpty()
-                    } else {
-                        state.bootingSplashHeroImageUrl
-                    },
-                    bootAd = if (launchCurtainUp) null else state.bootAd,
-                    // nothing is booting yet, so there is nothing to abort
-                    onAbort = if (launchCurtainUp) null else { { viewModel.abortBoot() } },
-                    onDismissAd = { optOut -> viewModel.dismissBootAd(optOut) },
-                    fadeInOnShow = !launchCurtainUp,
-                )
+                CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides splashBackOwner) {
+                    BootingSplash(
+                        visible = state.showBootingSplash || launchCurtainUp,
+                        text = when {
+                            !launchCurtainUp -> state.bootingSplashText
+                            state.loadingDialogVisible -> LaunchCurtain.stepText(state.loadingDialogMessage, state.loadingDialogProgress)
+                            else -> ""
+                        },
+                        // a step before the boot has its progress in the text: the strips stand for the whole launch
+                        progress = if (launchCurtainUp) -1f else state.bootingSplashProgress,
+                        art = if (launchCurtainUp) {
+                            launchCurtainArt?.takeIf { it.first == launchCurtainAppId }?.second
+                        } else {
+                            state.bootingSplashArt
+                        },
+                        pace = state.launchPace,
+                        bootAd = if (launchCurtainUp) null else state.bootAd,
+                        onAbort = {
+                            if (launchCurtainUp) {
+                                // back to the launcher at once; the app goes when its current step is through
+                                MainActivity.consumePendingLaunchRequest()
+                                viewModel.abandonLaunch()
+                                (context as? android.app.Activity)?.moveTaskToBack(true)
+                            } else {
+                                viewModel.abortBoot()
+                            }
+                        },
+                        onDismissAd = { optOut -> viewModel.dismissBootAd(optOut) },
+                        fadeInOnShow = !launchCurtainUp,
+                    )
+                }
             }
 
             // Connection status banner (overlay) - dismissible so users can access navigation
@@ -2513,6 +2567,10 @@ fun PluviaMain(
                             viewModel.onGameLaunchError(error)
                         },
                     )
+                    // an abort from just before this screen was up to hear of it
+                    LaunchedEffect(Unit) {
+                        if (viewModel.bootAborted) PluviaApp.events.emit(SteamEvent.ForceCloseApp)
+                    }
                 }
 
                 /** HTML5 Game Screen  **/
