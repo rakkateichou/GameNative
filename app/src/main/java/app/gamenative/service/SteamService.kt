@@ -19,6 +19,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Base64
 import androidx.core.content.ContextCompat
+import app.gamenative.sync.SteamTalks
 import app.gamenative.ui.component.ExternalAchievementPopup
 import app.gamenative.ui.util.AchievementNotification
 import app.gamenative.ui.data.Achievement
@@ -5129,6 +5130,7 @@ class SteamService : Service(), IChallengeUrlChanged {
             _steamFamilyGroups = steamClient!!.getHandler<SteamUnifiedMessages>()!!.createService<FamilyGroups>()
             _steamParental = steamClient!!.getHandler<SteamUnifiedMessages>()!!.createService<Parental>()
             _steamPlayer = steamClient!!.getHandler<SteamUnifiedMessages>()!!.createService<Player>()
+            callbackSubscriptions += SteamTalks.attach(steamClient!!.getHandler<SteamUnifiedMessages>()!!, callbackManager!!, this)
 
             // subscribe to the callbacks we are interested in
             with(callbackSubscriptions) {
@@ -5361,6 +5363,7 @@ class SteamService : Service(), IChallengeUrlChanged {
 
         callbackSubscriptions.forEach { it.close() }
         callbackSubscriptions.clear()
+        SteamTalks.clear()
         callbackManager = null
 
         _unifiedFriends?.close()

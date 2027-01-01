@@ -19,11 +19,13 @@ import app.gamenative.utils.getAvatarURL
 import `in`.dragonbra.javasteam.enums.EPersonaState
 import java.security.MessageDigest
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
+import timber.log.Timber
 
 /**
- * Who is online on Steam, for a home screen that the user lets in. It asks with [ask], and the user says yes to that one
+ * Who is online on Steam and what they write, for a home screen that the user lets in. It asks with [ask], and the user says yes to that one
  * app, which is remembered by its name and the certificate it is signed with, and for the signed-in account only.
  */
 object FriendSharing {
@@ -51,7 +53,7 @@ object FriendSharing {
 
     /** As the home screen gets it. Somebody who plays is online whatever else Steam says. */
     fun json(me: SteamFriend, friends: Map<Long, SteamFriend>): String = JSONObject().put("me", json(0, me)).put("friends", JSONArray(friends.map { (id, friend) -> json(id, friend) })).toString()
-    private fun json(id: Long, friend: SteamFriend) = JSONObject().put("id", "$id").put("name", friend.name).put("face", if (friend.avatarHash.all { it == '0' }) "" else friend.avatarHash.getAvatarURL())
+    internal fun json(id: Long, friend: SteamFriend): JSONObject = JSONObject().put("id", "$id").put("name", friend.name).put("face", if (friend.avatarHash.all { it == '0' }) "" else friend.avatarHash.getAvatarURL())
         .put("state", word(friend.state)).put("game", friend.gameName)
 
     fun json(games: List<Pair<Int, String>>): String = JSONArray(games.map { (id, name) -> JSONObject().put("id", id).put("name", name) }).toString()
@@ -116,12 +118,34 @@ class SteamFriendsProvider : ContentProvider() {
                 val state = FriendSharing.state(arg)
                 putBoolean("done", state != null && SteamService.isLoggedIn && runBlocking { runCatching { SteamService.setPersonaState(state) }.isSuccess })
             }
+            // The talks with friends. With these, the argument is JSON: {"friend": "7656…", …}.
+            "talks" -> Bundle().apply {
+                val connected = SteamService.watchFriends(context)
+                putBoolean("connecting", !connected)
+                putString("json", asked { me -> if (connected) SteamTalks.all(me, SteamService.friendsNow()) else null })
+            }
+            "talk", "write", "writes", "seen" -> Bundle().apply {
+                val with = runCatching { JSONObject(arg.orEmpty()) }.getOrNull() ?: return null
+                val friend = with.optString("friend").toLongOrNull()?.takeIf { it in SteamService.friendsNow() } ?: return this
+                putString("json", asked { me ->
+                    when (method) {
+                        "talk" -> SteamTalks.one(me, friend, with.optLong("time"), with.optInt("ordinal"))
+                        "write" -> with.optString("text").trim().takeIf { it.isNotEmpty() }?.let { SteamTalks.write(friend, it) }
+                        "writes" -> { SteamTalks.writes(friend); null }
+                        else -> { SteamTalks.seen(friend, with.optLong("time")); null }
+                    }
+                })
+            }
             "games" -> Bundle().apply { putString("json", FriendSharing.json(RetroStore.installed(context))) }
             "newer" -> if (!SteamService.isLoggedIn) null else Bundle().apply {
                 putString("json", FriendSharing.json(runBlocking { SteamService.gamesToUpdate(RetroStore.installed(context)) }))
             }
             else -> null
         }
+    }
+    /** Null when Steam doesn't answer. */
+    private fun asked(what: suspend (me: Long) -> String?): String? = SteamService.userSteamId?.convertToUInt64()?.let { me ->
+        runBlocking { runCatching { withTimeout(20_000) { what(me) } }.onFailure { Timber.w("Steam talks: ${it.javaClass.simpleName}") }.getOrNull() }
     }
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor? = null
     override fun getType(uri: Uri): String? = null

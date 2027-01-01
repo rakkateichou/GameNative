@@ -60,7 +60,7 @@ class SteamFriendsProviderTest {
 
     @Test fun `a stranger hears that it is closed and nothing else`() {
         val provider = Robolectric.buildContentProvider(SteamFriendsProvider::class.java).create().get()
-        for (method in listOf("friends", "state", "games", "newer", "anything")) {
+        for (method in listOf("friends", "state", "games", "newer", "talks", "talk", "write", "writes", "seen", "anything")) {
             val answer = provider.call(method, "online", null)!!
             assertTrue(method, answer.getBoolean("closed"))
             assertEquals(method, setOf("closed"), answer.keySet())
