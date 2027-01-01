@@ -3263,6 +3263,9 @@
     <string name="steam_library_share">Share library</string>
     <string name="steam_library_disconnect">Disconnect</string>
     <string name="steam_library_sign_in">Sign in to Steam in GameNative first.</string>
+    <string name="steam_friends_sharing">Steam friends in %1$s</string>
+    <string name="steam_friends_consent">Let %1$s show your friends on Steam with their names, pictures and games, change your own status, and see which games are installed here and which of them have an update? While it shows them, GameNative is connected to Steam.</string>
+    <string name="steam_friends_share">Share friends</string>
     <string name="steam_library_unavailable">This game is unavailable in your shared Steam library.</string>
     <string name="frontend_sync_dialog_title">Frontend Sync</string>
     <string name="frontend_sync_source_steam">Steam</string>

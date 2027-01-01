@@ -35,9 +35,14 @@ object RetroStore {
 
     fun games(context: Context, appId: Int = 0): Cursor {
         if (!connected(context)) return MatrixCursor(arrayOf("appId", "name", "installed", "releaseYear"))
-        val dao = EntryPointAccessors.fromApplication(context.applicationContext,
-            FrontendSyncManager.FrontendSyncEntryPoint::class.java).steamAppDao()
-        return dao.frontendGames(PrefManager.steamUserAccountId, appId)
+        return owned(context, appId)
+    }
+    private fun owned(context: Context, appId: Int = 0): Cursor = EntryPointAccessors.fromApplication(context.applicationContext,
+        FrontendSyncManager.FrontendSyncEntryPoint::class.java).steamAppDao().frontendGames(PrefManager.steamUserAccountId, appId)
+
+    /** The account's games that are installed here. Whoever asks for them checks who may know. */
+    fun installed(context: Context): List<Pair<Int, String>> = owned(context).use { c ->
+        buildList { while (c.moveToNext()) if (c.getInt(2) == 1) add(c.getInt(0) to c.getString(1)) }
     }
 }
 
