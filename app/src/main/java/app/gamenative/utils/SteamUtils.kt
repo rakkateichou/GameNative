@@ -150,7 +150,8 @@ object SteamUtils {
         }
     }
 
-    fun getBaseAchievementIconUrl(appId: Int): String = "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/$appId/"
+    /** Steam has all achievement pictures here. At the older address (steamcommunity/public/images/apps) the newer ones are missing. */
+    fun getBaseAchievementIconUrl(appId: Int): String = "https://shared.steamstatic.com/community_assets/images/apps/$appId/"
 
     /**
      * Steam achievement-schema language name for the app's current UI locale. Steam's names are the

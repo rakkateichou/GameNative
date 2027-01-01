@@ -33,9 +33,15 @@ class SteamFriendsProviderTest {
         shadowOf(app.packageManager).installPackage(PackageInfo().apply { packageName = name; signingInfo = signing })
     }
 
+    /** The number is saved in the background, so it can be a moment before it is there. */
+    private fun account(number: Int) {
+        PrefManager.steamUserAccountId = number
+        val end = System.nanoTime() + 10_000_000_000
+        while (PrefManager.steamUserAccountId != number) { check(System.nanoTime() < end) { "account $number isn't saved" }; Thread.sleep(5) }
+    }
     @Before fun signedIn() {
         PrefManager.init(app)
-        PrefManager.steamUserAccountId = 7
+        account(7)
         install("home", "0102")
         install("other", "0304")
     }
@@ -52,9 +58,9 @@ class SteamFriendsProviderTest {
 
     @Test fun `another account on Steam shares nothing until it is asked`() {
         FriendSharing.allow(app, "home")
-        PrefManager.steamUserAccountId = 8
+        account(8)
         assertFalse(FriendSharing.allowed(app, "home"))
-        PrefManager.steamUserAccountId = 7
+        account(7)
         FriendSharing.forget(app)
         assertFalse(FriendSharing.allowed(app, "home"))
     }

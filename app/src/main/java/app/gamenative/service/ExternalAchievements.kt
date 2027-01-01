@@ -3,6 +3,7 @@ package app.gamenative.service
 import app.gamenative.statsgen.StatType
 import app.gamenative.statsgen.VdfParser
 import app.gamenative.ui.util.AchievementNotification
+import app.gamenative.utils.SteamUtils
 import `in`.dragonbra.javasteam.enums.EResult
 import `in`.dragonbra.javasteam.steam.handlers.steamuserstats.callback.UserStatsCallback
 import java.io.File
@@ -114,7 +115,7 @@ object ExternalAchievements {
     internal fun notification(appId: Int, name: String, shown: Shown?): AchievementNotification =
         AchievementNotification(
             shown?.title ?: name,
-            shown?.icon?.let { if (it.startsWith("http")) it else "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/$appId/$it" },
+            shown?.icon?.let { if (it.startsWith("http")) it else SteamUtils.getBaseAchievementIconUrl(appId) + it },
         )
 
     /** The names whose bit is set now. Not the unlock times: those survive a reset. */
