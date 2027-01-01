@@ -798,6 +798,9 @@
     <string name="allow_steam_updates">允许 Steam 更新</string>
     <string name="allow_steam_updates_description">将 Steam 更新至最新版本，会显著降低性能</string>
     <string name="steam_type">Steam 类型</string>
+    <string name="open_keyboard_on_game_request">游戏请求时打开键盘</string>
+    <string name="open_keyboard_on_game_request_description">游戏需要输入文字时，显示屏幕键盘或文本框</string>
+    <string name="game_text_input_title">输入文本</string>
 
     <!-- 容器配置：图形 -->
     <string name="graphics_driver">图形驱动程序</string>
@@ -812,6 +815,8 @@
     <string name="sf_compat_mode">兼容模式</string>
     <string name="sf_compat_mode_description">关闭以提升性能。开启以修正颜色反转并防止崩溃。</string>
     <string name="vkd3d_feature_level">VKD3D 功能级别</string>
+    <string name="vkd3d_version">VKD3D 版本</string>
+    <string name="vkd3d_needs_newer_dxvk">需要 DXVK 2.1.0 或更高版本</string>
     <string name="use_dri3">使用 DRI3</string>
     <string name="use_dri3_description">在某些设备上禁用此功能或许能修复图形故障</string>
     <string name="use_legacy_renderer">使用旧版渲染器</string>
@@ -1008,6 +1013,9 @@
     <string name="allowed_orientations">允许的屏幕方向</string>
     <string name="select_wine_debug_channels">选择 Wine 调试通道</string>
     <string name="cpu_label">CPU%d</string>
+    <string name="cpu_cluster_prime">超大核</string>
+    <string name="cpu_cluster_performance">性能核</string>
+    <string name="cpu_cluster_efficiency">能效核</string>
     <string name="describe_what_happened">描述发生了什么</string>
     <string name="get_support_on_discord">在 Discord 上获取支持</string>
 
@@ -1171,6 +1179,25 @@
         <item quantity="other">每月优化 %1$d 款游戏。</item>
     </plurals>
     <string name="membership_plan_pro_optimize">无限制优化游戏。</string>
+    <string name="membership_card_how_to">方案使用方法</string>
+    <string name="membership_strip_unlimited_wins">无限制 · %1$d 款运行更好</string>
+    <string name="membership_strip_left_wins">本月剩余 %1$d 款 · %2$d 款更好</string>
+    <plurals name="membership_wins_count">
+        <item quantity="other">%1$d 款游戏运行更好</item>
+    </plurals>
+    <string name="optimize_result_fps">帧率 +%1$d %%</string>
+    <string name="optimize_result_fps_range">帧率 %1$d → %2$d fps</string>
+    <string name="optimize_result_stutter">卡顿 −%1$d %%</string>
+    <string name="optimize_result_steady">稳定在 %1$d fps</string>
+    <string name="membership_plans_from">方案 $5/月起</string>
+    <string name="membership_plans_from_priced">方案 %1$s/月起</string>
+    <plurals name="membership_ai_fixes">
+        <item quantity="other">解答、回复、每月 %1$d 次定制修复</item>
+    </plurals>
+    <string name="membership_ai_trial_used">免费分析已使用</string>
+    <string name="membership_sheet_title">我的会员</string>
+    <string name="membership_sheet_optimize_how">打开游戏的选项，然后选择“优化”。</string>
+    <string name="membership_sheet_ai_how">打开游戏的选项，然后选择“获取 AI 帮助”。回复会显示在“AI 帮助”中。</string>
     <string name="membership_plans_title">成为会员</string>
     <string name="support_already_member">已经是会员？登录</string>
     <string name="support_checkout_expired">此次付款已超时。如果你已付款，请用付款时使用的邮箱登录，方案就会显示。</string>
@@ -1738,7 +1765,6 @@
     <string name="game_options_help_info">帮助与信息</string>
 
     <!-- System Menu -->
-    <string name="press_b_to_close">按 B 关闭</string>
     <string name="menu">菜单</string>
 
     <!-- Gamepad Actions -->
@@ -2089,8 +2115,6 @@
     <string name="optimize_after_helped_cooler">这项更改有效：发热更少，续航更长</string>
     <string name="optimize_after_kept_no_visible">暂时还看不出变化</string>
     <string name="optimize_after_kept_no_visible_body">我们保留了这一步，下次启动时会尝试下一步。</string>
-    <string name="optimize_measured_fps">帧率 +%1$d %%</string>
-    <string name="optimize_measured_stutter">卡顿减少 %1$d %%</string>
     <string name="optimize_keep_going">继续</string>
     <string name="optimize_happy">我很满意</string>
     <string name="optimize_undo">撤销</string>
@@ -2540,6 +2564,7 @@
     <string name="debug_report_no_log">本次运行未捕获调试日志。</string>
     <string name="debug_offer_title">获取 AI 帮助解决此崩溃</string>
     <string name="debug_offer_message">该会话提前结束了。开启调试日志再运行一次 %1$s，我们的 AI 会阅读日志并告诉你需要更改什么。</string>
+    <string name="debug_offer_message_asked">开启调试日志再运行一次 %1$s，我们的 AI 会阅读日志并告诉你需要更改什么。</string>
     <string name="debug_offer_confirm">开始调试运行</string>
     <string name="debug_prerun_title">获取 AI 帮助</string>
     <string name="debug_prerun_message_1">以调试日志运行游戏，退出后将日志分享给我们在 Discord 上的 AI。请一直运行游戏，直到出现问题。</string>
@@ -3273,6 +3298,7 @@
     <string name="boot_progress_reading_interfaces">正在读取接口</string>
     <string name="boot_progress_graphics_driver">图形驱动 %1$s</string>
     <string name="boot_progress_dxwrapper">dxwrapper %1$s</string>
+    <string name="dxwrapper_arm64_fallback">此 %1$s 仅适用于 ARM64EC Proton。本次启动将使用 %1$s %2$s。</string>
     <string name="boot_progress_component">组件 %1$s</string>
     <string name="boot_progress_core_driver">核心驱动 %1$s</string>
     <string name="boot_rec_badge">为你推荐</string>
@@ -3534,6 +3560,8 @@
     <string name="html5_optin_install_path_unresolvable">HTML5 启用无法解析安装路径。</string>
     <string name="html5_engine_changed">%1$s 引擎已更新：%2$s → %3$s。容器配置已刷新。</string>
     <string name="html5_switch_hint">使用 HTML5 以获得更好的性能（测试版）</string>
+    <string name="component_update_title">更新的组件 · 更新</string>
+    <string name="component_update_done">组件已更新。</string>
     <string name="html5_runtime_graphics_alloc_failure">无法在 HTML5 模式下为此游戏分配图形资源。请尝试在容器设置中切换到 Wine。</string>
     <string name="library_runtime_label">运行时</string>
     <string name="library_runtime_value_webview">WebView</string>
@@ -3567,11 +3595,6 @@
     <string name="neuralscale_npu_unavailable">此设备无法访问 Hexagon 计算节点，因此 NPU 选项已隐藏。</string>
     <string name="neuralscale_full_gpu_withdrawn">此设备已撤下 FSR 4.1 Full，因此改用 FSR 4.1 Lite。</string>
     <string name="neuralscale_no_game_api">未检测到 DLSS、XeSS 或 FSR 调用，因此此游戏无法使用原生超分辨率。</string>
-    <string name="neuralscale_no_resolution">FSR 4 以固定 %1$s 渲染，因此此屏幕尺寸下不会列出。</string>
-    <string name="neuralscale_sync">NPU 同步</string>
-    <string name="neuralscale_sync_async">异步</string>
-    <string name="neuralscale_sync_sync">同步</string>
-    <string name="neuralscale_sync_description">等待每次 AI 推理完成，而不是提前一帧运行。</string>
     <string name="neuralscale_sharpness">锐化</string>
     <string name="neuralscale_spoof">上报的 GPU</string>
     <string name="neuralscale_spoof_off">设备（不伪装）</string>
@@ -3603,4 +3626,29 @@
     <string name="base_game_launch_anyway">仍然启动</string>
     <string name="base_game_unknown_name">基础游戏（Steam 应用 %1$d）</string>
     <string name="base_game_uninstall_dependents">%2$s 需要 %1$s。重新安装之前，这些游戏将无法启动。</string>
+    <string name="first_game_title">从一款运行流畅的游戏开始</string>
+    <string name="first_game_subtitle_owned">你库中的这些游戏在这台设备上运行流畅，下载也很快。</string>
+    <string name="first_game_subtitle_free">你的游戏中暂时没有稳妥的选择。这些免费游戏在这台设备上运行流畅，下载也很快。</string>
+    <string name="first_game_tier_device">在这台设备上运行流畅</string>
+    <string name="first_game_tier_similar">在类似设备上运行流畅</string>
+    <string name="first_game_label_free">免费</string>
+    <string name="first_game_label_demo">试玩版</string>
+    <string name="first_game_added_note">将添加到你的 Steam 库</string>
+    <string name="first_game_action_get">添加到库</string>
+    <string name="first_game_claiming">正在添加…</string>
+    <string name="first_game_claim_failed">无法添加该游戏。请换一个或跳过。</string>
+    <string name="first_game_added">已添加到你的 Steam 库</string>
+    <string name="first_game_alternates">或者试试这些</string>
+    <string name="first_game_alternate_one">或者试试这款</string>
+    <string name="first_game_retry_title">%1$s 运行不佳</string>
+    <string name="first_game_retry_title_soft">%1$s 遇到问题了吗？</string>
+    <string name="first_game_retry_subtitle_owned">你库中的这些游戏在这台设备上也运行流畅。</string>
+    <string name="first_game_retry_subtitle_free">这些免费游戏在这台设备上运行流畅。</string>
+    <string name="first_game_retry_help">获取 %1$s 的帮助</string>
+    <string name="first_launch_space_warning">首次启动需要内部存储约 3.5 GB 可用空间。当前可用 %1$s。</string>
+    <string name="first_game_skip">跳过</string>
+    <string name="first_game_more_title">更多适合这台设备的游戏</string>
+    <string name="first_game_more_body">你库中其他在这台设备上也运行流畅的游戏：%1$d 款</string>
+    <string name="first_game_more_show">查看</string>
+    <string name="first_game_more_dismiss">以后再说</string>
 </resources>

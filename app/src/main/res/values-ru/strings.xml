@@ -346,6 +346,9 @@
     <string name="copy_size_from_element">Скопировать размер из элемента</string>
     <string name="copy_toast_msg">Ссылка скопирована в буфер обмена</string>
     <string name="cpu_label">CPU%d</string>
+    <string name="cpu_cluster_prime">Prime</string>
+    <string name="cpu_cluster_performance">Производительные</string>
+    <string name="cpu_cluster_efficiency">Энергоэффективные</string>
     <string name="create">Создать</string>
     <string name="create_shortcut">Создать ярлык</string>
     <string name="current_binding">Текущая: %1$s</string>
@@ -1048,7 +1051,6 @@ https://gamenative.app
     <string name="preset_name">Название предустановки</string>
     <string name="preset_right_stick">Правый джойстик</string>
     <string name="preset_wasd">WASD</string>
-    <string name="press_b_to_close">Нажмите B для закрытия</string>
     <string name="primary_action">Первичное действие</string>
     <string name="proceed">Продолжить</string>
     <string name="processor_affinity">Привязка процессора</string>
@@ -1389,6 +1391,31 @@ https://gamenative.app
         <item quantity="other">Оптимизация %1$d игры в месяц.</item>
     </plurals>
     <string name="membership_plan_pro_optimize">Оптимизация игр без ограничений.</string>
+    <string name="membership_card_how_to">Как пользоваться тарифом</string>
+    <string name="membership_strip_unlimited_wins">Без ограничений · улучшено игр: %1$d</string>
+    <string name="membership_strip_left_wins">Осталось в этом месяце: %1$d · улучшено: %2$d</string>
+    <plurals name="membership_wins_count">
+        <item quantity="one">%1$d игра работает лучше</item>
+        <item quantity="few">%1$d игры работают лучше</item>
+        <item quantity="many">%1$d игр работают лучше</item>
+        <item quantity="other">%1$d игры работают лучше</item>
+    </plurals>
+    <string name="optimize_result_fps">FPS +%1$d %%</string>
+    <string name="optimize_result_fps_range">FPS %1$d → %2$d</string>
+    <string name="optimize_result_stutter">Подтормаживания −%1$d %%</string>
+    <string name="optimize_result_steady">Стабильно %1$d fps</string>
+    <string name="membership_plans_from">Планы от $5/месяц</string>
+    <string name="membership_plans_from_priced">Планы от %1$s/месяц</string>
+    <plurals name="membership_ai_fixes">
+        <item quantity="one">Ответы, уточнения, %1$d индивидуальное исправление в мес.</item>
+        <item quantity="few">Ответы, уточнения, %1$d индивидуальных исправления в мес.</item>
+        <item quantity="many">Ответы, уточнения, %1$d индивидуальных исправлений в мес.</item>
+        <item quantity="other">Ответы, уточнения, %1$d индивидуального исправления в мес.</item>
+    </plurals>
+    <string name="membership_ai_trial_used">Бесплатный анализ использован</string>
+    <string name="membership_sheet_title">Ваша подписка</string>
+    <string name="membership_sheet_optimize_how">Откройте настройки игры и выберите «Оптимизация».</string>
+    <string name="membership_sheet_ai_how">Откройте настройки игры и выберите «Получить помощь AI». Ответы появятся в разделе «Помощь AI».</string>
     <string name="membership_plans_title">Стать участником</string>
     <string name="support_already_member">Уже участник? Войти</string>
     <string name="support_checkout_expired">Время оплаты истекло. Если вы уже заплатили, войдите с использованным адресом эл. почты, и план появится.</string>
@@ -1700,6 +1727,9 @@ https://gamenative.app
     <string name="steam_sign_out">Выйти из Steam</string>
     <string name="steam_storage_permission_required">Требуется разрешение на доступ к хранилищу</string>
     <string name="steam_type">Тип Steam</string>
+    <string name="open_keyboard_on_game_request">Открывать клавиатуру по запросу игры</string>
+    <string name="open_keyboard_on_game_request_description">Показывает экранную клавиатуру или поле ввода, когда игре нужен текст</string>
+    <string name="game_text_input_title">Введите текст</string>
     <string name="steam_uninstall_confirmation_message">Вы уверены, что хотите удалить %1$s? Это действие не может быть отменено.</string>
     <string name="steam_uninstall_failed">Ошибка удаления игры</string>
     <string name="deleting">Удаление…</string>
@@ -1859,6 +1889,8 @@ https://gamenative.app
     <string name="xaudio">XAudio</string>
     <string name="video_memory_size">Размер видеопамяти</string>
     <string name="vkd3d_feature_level">Уровень функций VKD3D</string>
+    <string name="vkd3d_version">Версия VKD3D</string>
+    <string name="vkd3d_needs_newer_dxvk">Требуется DXVK 2.1.0 или новее</string>
     <string name="vulkan_version">Версия Vulkan</string>
     <string name="width">Ширина</string>
     <string name="win_proton_example">Например: proton-10.0-ARM64ec.wcp</string>
@@ -2055,8 +2087,6 @@ https://gamenative.app
     <string name="optimize_after_helped_cooler">Это изменение помогло: меньше нагрев и дольше работа от батареи</string>
     <string name="optimize_after_kept_no_visible">Пока без заметных изменений</string>
     <string name="optimize_after_kept_no_visible_body">Мы сохранили этот шаг и при следующем запуске попробуем следующий.</string>
-    <string name="optimize_measured_fps">+%1$d %% к частоте кадров</string>
-    <string name="optimize_measured_stutter">Подтормаживаний меньше на %1$d %%</string>
     <string name="optimize_keep_going">Продолжить</string>
     <string name="optimize_happy">Меня всё устраивает</string>
     <string name="optimize_undo">Отменить</string>
@@ -2487,6 +2517,7 @@ https://gamenative.app
     <string name="debug_report_no_log">Для этого запуска лог отладки не был записан.</string>
     <string name="debug_offer_title">Получите помощь AI с этим сбоем</string>
     <string name="debug_offer_message">Сессия завершилась преждевременно. Запустите %1$s ещё раз с отладочным логированием. Наш AI прочитает лог и подскажет, что изменить.</string>
+    <string name="debug_offer_message_asked">Запустите %1$s ещё раз с отладочным логированием. Наш AI прочитает лог и подскажет, что изменить.</string>
     <string name="debug_offer_confirm">Начать отладочный запуск</string>
     <string name="debug_prerun_title">Получить помощь AI</string>
     <string name="debug_prerun_message_1">Запускает игру с отладочным журналом и после выхода отправляет журнал нашему AI в Discord. Играйте, пока не возникнет проблема.</string>
@@ -3229,6 +3260,7 @@ https://gamenative.app
     <string name="boot_progress_reading_interfaces">чтение интерфейсов</string>
     <string name="boot_progress_graphics_driver">графический драйвер %1$s</string>
     <string name="boot_progress_dxwrapper">dxwrapper %1$s</string>
+    <string name="dxwrapper_arm64_fallback">Этот %1$s работает только с Proton ARM64EC. Для этого запуска используется %1$s %2$s.</string>
     <string name="boot_progress_component">компонент %1$s</string>
     <string name="boot_progress_core_driver">основной драйвер %1$s</string>
     <string name="boot_rec_badge">Рекомендовано для вас</string>
@@ -3517,6 +3549,8 @@ https://gamenative.app
     <string name="html5_optin_install_path_unresolvable">Не удалось определить путь установки для подключения HTML5.</string>
     <string name="html5_engine_changed">Движок %1$s обновлён: %2$s → %3$s. Конфигурация контейнера обновлена.</string>
     <string name="html5_switch_hint">Использовать HTML5 для лучшей производительности (бета)</string>
+    <string name="component_update_title">Более новые компоненты · Обновить</string>
+    <string name="component_update_done">Компоненты обновлены.</string>
     <string name="html5_runtime_graphics_alloc_failure">Не удаётся выделить графические ресурсы для этой игры в режиме HTML5. Попробуйте переключиться на Wine в настройках контейнера.</string>
     <string name="library_runtime_label">Среда выполнения</string>
     <string name="library_runtime_value_webview">WebView</string>
@@ -3550,11 +3584,6 @@ https://gamenative.app
     <string name="neuralscale_npu_unavailable">Это устройство не может подключиться к вычислительному узлу Hexagon, поэтому параметры NPU скрыты.</string>
     <string name="neuralscale_full_gpu_withdrawn">FSR 4.1 Full отозван на этом устройстве, поэтому вместо него используется FSR 4.1 Lite.</string>
     <string name="neuralscale_no_game_api">Вызов DLSS, XeSS или FSR не найден, поэтому встроенный апскейлер недоступен в этой игре.</string>
-    <string name="neuralscale_no_resolution">FSR 4 работает в фиксированном %1$s, поэтому при этом размере экрана он не предлагается.</string>
-    <string name="neuralscale_sync">Синхронизация NPU</string>
-    <string name="neuralscale_sync_async">Асинхронно</string>
-    <string name="neuralscale_sync_sync">Синхронно</string>
-    <string name="neuralscale_sync_description">Ожидает каждый вывод ИИ вместо работы на кадр вперёд.</string>
     <string name="neuralscale_sharpness">Резкость</string>
     <string name="neuralscale_spoof">Сообщаемый GPU</string>
     <string name="neuralscale_spoof_off">Устройство (без подмены)</string>
@@ -3586,4 +3615,29 @@ https://gamenative.app
     <string name="base_game_launch_anyway">Всё равно запустить</string>
     <string name="base_game_unknown_name">основная игра (приложение Steam %1$d)</string>
     <string name="base_game_uninstall_dependents">%1$s нужна для: %2$s. Они не запустятся, пока вы её не переустановите.</string>
+    <string name="first_game_title">Начните с игры, которая хорошо работает</string>
+    <string name="first_game_subtitle_owned">Эти игры из вашей библиотеки хорошо работают здесь и быстро скачиваются.</string>
+    <string name="first_game_subtitle_free">Пока ни одна из ваших игр не подходит наверняка. Эти бесплатные игры хорошо работают здесь и быстро скачиваются.</string>
+    <string name="first_game_tier_device">Хорошо работает на этом устройстве</string>
+    <string name="first_game_tier_similar">Хорошо работает на похожих устройствах</string>
+    <string name="first_game_label_free">Бесплатно</string>
+    <string name="first_game_label_demo">Демо</string>
+    <string name="first_game_added_note">Будет добавлена в вашу библиотеку Steam</string>
+    <string name="first_game_action_get">Добавить в библиотеку</string>
+    <string name="first_game_claiming">Добавление…</string>
+    <string name="first_game_claim_failed">Не удалось добавить игру. Выберите другую или пропустите.</string>
+    <string name="first_game_added">Добавлено в вашу библиотеку Steam</string>
+    <string name="first_game_alternates">Или попробуйте одну из этих</string>
+    <string name="first_game_alternate_one">Или попробуйте эту</string>
+    <string name="first_game_retry_title">%1$s работает плохо</string>
+    <string name="first_game_retry_title_soft">Проблемы с %1$s?</string>
+    <string name="first_game_retry_subtitle_owned">Эти игры из вашей библиотеки тоже хорошо работают здесь.</string>
+    <string name="first_game_retry_subtitle_free">Эти бесплатные игры хорошо работают здесь.</string>
+    <string name="first_game_retry_help">Получить помощь с %1$s</string>
+    <string name="first_launch_space_warning">Для первого запуска нужно около 3,5 ГБ свободного места во внутренней памяти. У вас %1$s.</string>
+    <string name="first_game_skip">Пропустить</string>
+    <string name="first_game_more_title">Ещё игры для этого устройства</string>
+    <string name="first_game_more_body">Другие игры из вашей библиотеки, которые тоже хорошо работают на этом устройстве: %1$d</string>
+    <string name="first_game_more_show">Показать</string>
+    <string name="first_game_more_dismiss">Не сейчас</string>
 </resources>

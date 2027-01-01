@@ -806,6 +806,9 @@
     <string name="allow_steam_updates">Дозволити оновлення клієнту Steam</string>
     <string name="allow_steam_updates_description">Оновлює клієнт Steam до останньої версії. Значно зменшує продуктивність.</string>
     <string name="steam_type">Версія Steam</string>
+    <string name="open_keyboard_on_game_request">Відкривати клавіатуру на запит гри</string>
+    <string name="open_keyboard_on_game_request_description">Показує екранну клавіатуру або поле введення, коли грі потрібен текст</string>
+    <string name="game_text_input_title">Введіть текст</string>
 
     <!-- Container Configuration: Graphics -->
     <string name="graphics_driver">Графічний драйвер</string>
@@ -821,6 +824,8 @@
     <string name="sf_compat_mode">Режим сумісності</string>
     <string name="sf_compat_mode_description">Вимкніть для кращої продуктивності. Увімкніть, щоб виправити інвертовані кольори та запобігти збоям.</string>
     <string name="vkd3d_feature_level">Рівень функцій VKD3D</string>
+    <string name="vkd3d_version">Версія VKD3D</string>
+    <string name="vkd3d_needs_newer_dxvk">Потрібен DXVK 2.1.0 або новіший</string>
     <string name="use_dri3">Використовувати DRI3</string>
     <string name="use_dri3_description">Вимкнення параметра може виправити графічні проблеми на деяких пристроях</string>
     <string name="use_legacy_renderer">Використовувати старий рендерер</string>
@@ -1017,6 +1022,9 @@
     <string name="allowed_orientations">Дозволені орієнтації екрану</string>
     <string name="select_wine_debug_channels">Обрати канали налагодження Wine</string>
     <string name="cpu_label">CPU%d</string>
+    <string name="cpu_cluster_prime">Prime</string>
+    <string name="cpu_cluster_performance">Продуктивні</string>
+    <string name="cpu_cluster_efficiency">Енергоефективні</string>
     <string name="describe_what_happened">Опишіть, що сталось</string>
     <string name="get_support_on_discord">Отримати допомогу в Discord</string>
 
@@ -1186,6 +1194,31 @@
         <item quantity="other">Оптимізація %1$d гри на місяць.</item>
     </plurals>
     <string name="membership_plan_pro_optimize">Оптимізація ігор без обмежень.</string>
+    <string name="membership_card_how_to">Як користуватися тарифом</string>
+    <string name="membership_strip_unlimited_wins">Без обмежень · краще працюють: %1$d</string>
+    <string name="membership_strip_left_wins">Залишилось цього місяця: %1$d · краще: %2$d</string>
+    <plurals name="membership_wins_count">
+        <item quantity="one">%1$d гра працює краще</item>
+        <item quantity="few">%1$d гри працюють краще</item>
+        <item quantity="many">%1$d ігор працюють краще</item>
+        <item quantity="other">%1$d гри працюють краще</item>
+    </plurals>
+    <string name="optimize_result_fps">FPS +%1$d %%</string>
+    <string name="optimize_result_fps_range">FPS %1$d → %2$d</string>
+    <string name="optimize_result_stutter">Підгальмовування −%1$d %%</string>
+    <string name="optimize_result_steady">Стабільно %1$d fps</string>
+    <string name="membership_plans_from">Плани від $5/місяць</string>
+    <string name="membership_plans_from_priced">Плани від %1$s/місяць</string>
+    <plurals name="membership_ai_fixes">
+        <item quantity="one">Відповіді, уточнення, %1$d індивідуальне виправлення на міс.</item>
+        <item quantity="few">Відповіді, уточнення, %1$d індивідуальні виправлення на міс.</item>
+        <item quantity="many">Відповіді, уточнення, %1$d індивідуальних виправлень на міс.</item>
+        <item quantity="other">Відповіді, уточнення, %1$d індивідуального виправлення на міс.</item>
+    </plurals>
+    <string name="membership_ai_trial_used">Безкоштовний аналіз використано</string>
+    <string name="membership_sheet_title">Ваша підписка</string>
+    <string name="membership_sheet_optimize_how">Відкрийте параметри гри й виберіть «Оптимізація».</string>
+    <string name="membership_sheet_ai_how">Відкрийте параметри гри й виберіть «Отримати допомогу AI». Відповіді з’являться в розділі «Допомога AI».</string>
     <string name="membership_plans_title">Стати учасником</string>
     <string name="support_already_member">Уже учасник? Увійти</string>
     <string name="support_checkout_expired">Час оплати минув. Якщо ви вже заплатили, увійдіть з використаною електронною адресою, і план з\'явиться.</string>
@@ -1766,7 +1799,6 @@
     <string name="game_options_help_info">Довідка та інформація</string>
 
     <!-- System Menu -->
-    <string name="press_b_to_close">Натисніть B, щоб закрити</string>
     <string name="menu">Меню</string>
 
     <!-- Gamepad Actions -->
@@ -2140,8 +2172,6 @@
     <string name="optimize_after_helped_cooler">Ця зміна допомогла: менше нагрівання й довша робота від батареї</string>
     <string name="optimize_after_kept_no_visible">Поки що без помітних змін</string>
     <string name="optimize_after_kept_no_visible_body">Ми зберегли цей крок і під час наступного запуску спробуємо наступний.</string>
-    <string name="optimize_measured_fps">+%1$d %% до частоти кадрів</string>
-    <string name="optimize_measured_stutter">Підгальмовувань менше на %1$d %%</string>
     <string name="optimize_keep_going">Продовжити</string>
     <string name="optimize_happy">Мене все влаштовує</string>
     <string name="optimize_undo">Скасувати</string>
@@ -2572,6 +2602,7 @@
     <string name="debug_report_no_log">Для цього запуску лог налагодження не було записано.</string>
     <string name="debug_offer_title">Отримайте допомогу AI з цим збоєм</string>
     <string name="debug_offer_message">Сеанс завершився передчасно. Запустіть %1$s ще раз із налагоджувальним логуванням. Наш AI прочитає лог і підкаже, що змінити.</string>
+    <string name="debug_offer_message_asked">Запустіть %1$s ще раз із налагоджувальним логуванням. Наш AI прочитає лог і підкаже, що змінити.</string>
     <string name="debug_offer_confirm">Почати налагоджувальний запуск</string>
     <string name="debug_prerun_title">Отримати допомогу AI</string>
     <string name="debug_prerun_message_1">Запускає гру з журналом налагодження і після виходу надсилає журнал нашому AI в Discord. Грайте, доки не виникне проблема.</string>
@@ -3314,6 +3345,7 @@
     <string name="boot_progress_reading_interfaces">читання інтерфейсів</string>
     <string name="boot_progress_graphics_driver">графічний драйвер %1$s</string>
     <string name="boot_progress_dxwrapper">dxwrapper %1$s</string>
+    <string name="dxwrapper_arm64_fallback">Цей %1$s працює лише з Proton ARM64EC. Для цього запуску використовується %1$s %2$s.</string>
     <string name="boot_progress_component">компонент %1$s</string>
     <string name="boot_progress_core_driver">основний драйвер %1$s</string>
     <string name="boot_rec_badge">Рекомендовано для вас</string>
@@ -3602,6 +3634,8 @@
     <string name="html5_optin_install_path_unresolvable">Не вдалося визначити шлях встановлення для опції HTML5.</string>
     <string name="html5_engine_changed">Рушій %1$s оновлено: %2$s → %3$s. Конфігурацію контейнера оновлено.</string>
     <string name="html5_switch_hint">Використовувати HTML5 для кращої продуктивності (бета)</string>
+    <string name="component_update_title">Новіші компоненти · Оновити</string>
+    <string name="component_update_done">Компоненти оновлено.</string>
     <string name="html5_runtime_graphics_alloc_failure">Не вдається виділити графічні ресурси для цієї гри в режимі HTML5. Спробуйте перемкнутися на Wine в налаштуваннях контейнера.</string>
     <string name="library_runtime_label">Середовище</string>
     <string name="library_runtime_value_webview">WebView</string>
@@ -3635,11 +3669,6 @@
     <string name="neuralscale_npu_unavailable">Цей пристрій не може підключитися до обчислювального вузла Hexagon, тому параметри NPU приховано.</string>
     <string name="neuralscale_full_gpu_withdrawn">FSR 4.1 Full відкликано на цьому пристрої, тому натомість використовується FSR 4.1 Lite.</string>
     <string name="neuralscale_no_game_api">Виклику DLSS, XeSS або FSR не знайдено, тому вбудований апскейлер недоступний у цій грі.</string>
-    <string name="neuralscale_no_resolution">FSR 4 працює у фіксованому %1$s, тому за цього розміру екрана він не показується.</string>
-    <string name="neuralscale_sync">Синхронізація NPU</string>
-    <string name="neuralscale_sync_async">Асинхронно</string>
-    <string name="neuralscale_sync_sync">Синхронно</string>
-    <string name="neuralscale_sync_description">Очікує кожен висновок ШІ замість роботи на кадр уперед.</string>
     <string name="neuralscale_sharpness">Різкість</string>
     <string name="neuralscale_spoof">Заявлений GPU</string>
     <string name="neuralscale_spoof_off">Пристрій (без підміни)</string>
@@ -3671,4 +3700,29 @@
     <string name="base_game_launch_anyway">Усе одно запустити</string>
     <string name="base_game_unknown_name">основна гра (застосунок Steam %1$d)</string>
     <string name="base_game_uninstall_dependents">%1$s потрібна для: %2$s. Вони не запустяться, доки ви її не перевстановите.</string>
+    <string name="first_game_title">Почніть із гри, яка добре працює</string>
+    <string name="first_game_subtitle_owned">Ці ігри з вашої бібліотеки добре працюють тут і швидко завантажуються.</string>
+    <string name="first_game_subtitle_free">Поки жодна з ваших ігор не підходить напевно. Ці безкоштовні ігри добре працюють тут і швидко завантажуються.</string>
+    <string name="first_game_tier_device">Добре працює на цьому пристрої</string>
+    <string name="first_game_tier_similar">Добре працює на схожих пристроях</string>
+    <string name="first_game_label_free">Безкоштовно</string>
+    <string name="first_game_label_demo">Демо</string>
+    <string name="first_game_added_note">Буде додано до вашої бібліотеки Steam</string>
+    <string name="first_game_action_get">Додати до бібліотеки</string>
+    <string name="first_game_claiming">Додавання…</string>
+    <string name="first_game_claim_failed">Не вдалося додати гру. Виберіть іншу або пропустіть.</string>
+    <string name="first_game_added">Додано до вашої бібліотеки Steam</string>
+    <string name="first_game_alternates">Або спробуйте одну з цих</string>
+    <string name="first_game_alternate_one">Або спробуйте цю</string>
+    <string name="first_game_retry_title">%1$s працює погано</string>
+    <string name="first_game_retry_title_soft">Проблеми з %1$s?</string>
+    <string name="first_game_retry_subtitle_owned">Ці ігри з вашої бібліотеки теж добре працюють тут.</string>
+    <string name="first_game_retry_subtitle_free">Ці безкоштовні ігри добре працюють тут.</string>
+    <string name="first_game_retry_help">Отримати допомогу з %1$s</string>
+    <string name="first_launch_space_warning">Для першого запуску потрібно близько 3,5 ГБ вільного місця у внутрішній пам\'яті. У вас %1$s.</string>
+    <string name="first_game_skip">Пропустити</string>
+    <string name="first_game_more_title">Більше ігор для цього пристрою</string>
+    <string name="first_game_more_body">Інші ігри з вашої бібліотеки, які теж добре працюють на цьому пристрої: %1$d</string>
+    <string name="first_game_more_show">Показати</string>
+    <string name="first_game_more_dismiss">Не зараз</string>
 </resources>

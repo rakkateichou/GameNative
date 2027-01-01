@@ -203,6 +203,7 @@ class HardwareKeyboardLayoutTest {
             override fun pointerButton(button: Pointer.Button, pressed: Boolean) {}
             override fun keyPress(xKeycode: XKeycode, keysym: Int) { calls += "keyPress $xKeycode" }
             override fun keyRelease(xKeycode: XKeycode) { calls += "keyRelease $xKeycode" }
+            override fun text(text: String) { calls += "text $text" }
         })
 
         press(XKeycode.KEY_W, russian)

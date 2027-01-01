@@ -21,6 +21,7 @@ import app.gamenative.PluviaApp
 import app.gamenative.R
 import app.gamenative.display.GamescopeSettings
 import app.gamenative.neuralscale.NeuralscaleSettings
+import app.gamenative.neuralscale.NeuralScalePayload
 import app.gamenative.ui.component.ThemedSlider
 import app.gamenative.ui.component.settings.SettingsListDropdown
 import app.gamenative.ui.component.settings.SettingsListDropdownSearchable
@@ -28,13 +29,16 @@ import app.gamenative.ui.component.settings.SettingsMultiListDropdown
 import app.gamenative.ui.theme.PluviaTheme
 import app.gamenative.ui.theme.settingsTileColors
 import app.gamenative.ui.theme.settingsTileColorsAlt
+import app.gamenative.utils.DxWrapperSelection
 import app.gamenative.utils.LsfgVkManager
+import app.gamenative.utils.ManifestComponentHelper
 import com.alorma.compose.settings.ui.SettingsGroup
 import app.gamenative.ui.component.settings.SettingsSwitch
 import com.alorma.compose.settings.ui.base.internal.LocalSettingsGroupEnabled
 import com.winlator.container.Container.CONTAINER_VARIANT_HTML5
 import com.winlator.contents.ContentProfile
 import com.winlator.container.Container
+import com.winlator.core.GPUHelper
 import com.winlator.core.KeyValueSet
 import com.winlator.core.StringUtils
 import com.winlator.core.envvars.EnvVars
@@ -361,7 +365,9 @@ private fun DxWrapperRows(state: ContainerConfigState) {
         items = state.dxWrappers,
         onItemSelected = {
             state.dxWrapperIndex.value = it
-            state.config.value = config.copy(dxwrapper = StringUtils.parseIdentifier(state.dxWrappers[it]))
+            state.config.value = config.copy(
+                dxwrapper = DxWrapperSelection.storedValueOf(StringUtils.parseIdentifier(state.dxWrappers[it]), config.dxwrapper),
+            )
         },
     )
     // DXVK Version Dropdown (always visible - allows configuration even when VKD3D is selected)
@@ -383,15 +389,12 @@ private fun DxWrapperRows(state: ContainerConfigState) {
                 val manifestEntry = if (state.isBionicVariant) state.dxvkManifestById[selectedId] else null
                 if (isManifestNotInstalled && manifestEntry != null) {
                     state.launchManifestContentInstall(
-                        manifestEntry,
+                        ManifestComponentHelper.packageForProton(manifestEntry, config.wineVersion),
                         ContentProfile.ContentType.CONTENT_TYPE_DXVK,
                     ) {
                         val currentConfig = KeyValueSet(config.dxwrapperConfig)
                         currentConfig.put("version", selectedId)
-                        if (selectedId.contains("async", ignoreCase = true)) currentConfig.put("async", "1")
-                        else currentConfig.put("async", "0")
-                        if (selectedId.contains("gplasync", ignoreCase = true)) currentConfig.put("asyncCache", "1")
-                        else currentConfig.put("asyncCache", "0")
+                        ManifestComponentHelper.putAsyncFlags(currentConfig, selectedId)
                         state.config.value = config.copy(dxwrapperConfig = currentConfig.toString())
                     }
                     return@SettingsListDropdown
@@ -400,20 +403,22 @@ private fun DxWrapperRows(state: ContainerConfigState) {
                 val currentConfig = KeyValueSet(config.dxwrapperConfig)
                 currentConfig.put("version", version)
                 val envVarsSet = EnvVars(config.envVars)
-                if (version.contains("async", ignoreCase = true)) currentConfig.put("async", "1")
-                else currentConfig.put("async", "0")
-                if (version.contains("gplasync", ignoreCase = true)) currentConfig.put("asyncCache", "1")
-                else currentConfig.put("asyncCache", "0")
+                ManifestComponentHelper.putAsyncFlags(currentConfig, version)
                 state.config.value =
                     config.copy(dxwrapperConfig = currentConfig.toString(), envVars = envVarsSet.toString())
             },
         )
     }
-    // VKD3D Version UI (visible only when VKD3D selected)
     run {
-        val isVKD3D = StringUtils.parseIdentifier(state.dxWrappers.getOrNull(state.dxWrapperIndex.value).orEmpty()) == "vkd3d"
-        if (isVKD3D) {
-            val label = "VKD3D Version"
+        val entry = StringUtils.parseIdentifier(state.dxWrappers.getOrNull(state.dxWrapperIndex.value).orEmpty())
+        if (entry == DxWrapperSelection.COMBINED_ENTRY) {
+            val oldVortek = state.currentDxvkContext().isVortekLike &&
+                GPUHelper.vkGetApiVersionSafe() < GPUHelper.vkMakeVersion(1, 3, 0)
+            val vkd3dUsed = config.dxwrapper == DxWrapperSelection.VKD3D ||
+                (!oldVortek && DxWrapperSelection.dxvkCarriesVkd3d(KeyValueSet(config.dxwrapperConfig).get("version")))
+            val vkd3dEnabled = vkd3dUsed && LocalSettingsGroupEnabled.current
+            val vkd3dNote: (@Composable () -> Unit)? =
+                if (vkd3dUsed) null else ({ Text(text = stringResource(R.string.vkd3d_needs_newer_dxvk)) })
             val availableVersions = if (state.isBionicVariant) state.vkd3dOptions.labels else state.vkd3dVersionsBase
             val availableIds = if (state.isBionicVariant) state.vkd3dOptions.ids else state.vkd3dVersionsBase
             val availableMuted = if (state.isBionicVariant) state.vkd3dOptions.muted else null
@@ -423,7 +428,9 @@ private fun DxWrapperRows(state: ContainerConfigState) {
 
             SettingsListDropdown(
                 colors = settingsTileColors(),
-                title = { Text(text = label) },
+                enabled = vkd3dEnabled,
+                title = { Text(text = stringResource(R.string.vkd3d_version)) },
+                subtitle = vkd3dNote,
                 value = selectedIndex,
                 items = availableVersions,
                 itemMuted = availableMuted,
@@ -433,7 +440,7 @@ private fun DxWrapperRows(state: ContainerConfigState) {
                     val manifestEntry = if (state.isBionicVariant) state.vkd3dManifestById[selectedId] else null
                     if (isManifestNotInstalled && manifestEntry != null) {
                         state.launchManifestContentInstall(
-                            manifestEntry,
+                            ManifestComponentHelper.packageForProton(manifestEntry, config.wineVersion),
                             ContentProfile.ContentType.CONTENT_TYPE_VKD3D,
                         ) {
                             val currentConfig = KeyValueSet(config.dxwrapperConfig)
@@ -454,6 +461,7 @@ private fun DxWrapperRows(state: ContainerConfigState) {
             val currentLevelIndex = featureLevels.indexOf(currentLevel).coerceAtLeast(0)
             SettingsListDropdown(
                 colors = settingsTileColors(),
+                enabled = vkd3dEnabled,
                 title = { Text(text = stringResource(R.string.vkd3d_feature_level)) },
                 value = currentLevelIndex,
                 items = featureLevels,
@@ -482,19 +490,19 @@ private fun NeuralscaleRows(state: ContainerConfigState) {
         NeuralscaleSettings.BACKEND_NPU_LITE to stringResource(R.string.neuralscale_backend_npu),
         NeuralscaleSettings.BACKEND_NPU_FULL to stringResource(R.string.neuralscale_backend_npu_full),
     )
-    val nsOffered = remember(nsChoices, config.neuralscaleGameApis, config.screenSize) {
+    val nsReady = NeuralScalePayload.ready.value
+    val nsOffered = remember(nsChoices, config.neuralscaleGameApis, nsReady) {
         nsChoices.filter {
-            NeuralscaleSettings.offered(it.first, nsCtx.filesDir, config.neuralscaleGameApis, config.screenSize)
+            NeuralscaleSettings.offered(it.first, nsCtx.filesDir, config.neuralscaleGameApis)
         }
     }
     val nsBackends = nsOffered.map { it.first }
     val nsBackendLabels = nsOffered.map { it.second }
-    val nsSelected = NeuralscaleSettings.serveBackendFor(config.neuralscaleBackend, config.screenSize)
+    val nsSelected = config.neuralscaleBackend
         .takeIf { it in nsBackends }
         ?: NeuralscaleSettings.BACKEND_GPU_LITE.takeIf { it in nsBackends }
         ?: nsBackends.first()
     val nsBlocked = NeuralscaleSettings.gameCanUpscale(config.neuralscaleGameApis) == false
-    val nsResolutionOk = NeuralscaleSettings.resolutionOk(config.screenSize)
     SettingsListDropdown(
         colors = settingsTileColors(),
         enabled = !nsBlocked,
@@ -502,13 +510,6 @@ private fun NeuralscaleRows(state: ContainerConfigState) {
         subtitle = {
             if (nsBlocked) {
                 Text(text = stringResource(R.string.neuralscale_no_game_api))
-            } else if (!nsResolutionOk) {
-                Text(
-                    text = stringResource(
-                        R.string.neuralscale_no_resolution,
-                        "${NeuralscaleSettings.OUT_W}x${NeuralscaleSettings.OUT_H}",
-                    ),
-                )
             } else if (config.neuralscaleBackend !in nsBackends) {
                 Text(
                     text = stringResource(
@@ -566,21 +567,6 @@ private fun NeuralscaleRows(state: ContainerConfigState) {
             Text(text = "${config.neuralscaleSharpness}%")
         }
         if (NeuralscaleSettings.isNpu(nsSelected)) {
-            val nsSync = listOf(NeuralscaleSettings.SYNC_ASYNC, NeuralscaleSettings.SYNC_SYNC)
-            SettingsListDropdown(
-                colors = settingsTileColors(),
-                title = { Text(text = stringResource(R.string.neuralscale_sync)) },
-                value = nsSync.indexOf(config.neuralscaleSync).coerceAtLeast(0),
-                items = listOf(
-                    stringResource(R.string.neuralscale_sync_async),
-                    stringResource(R.string.neuralscale_sync_sync),
-                ),
-                onItemSelected = { idx ->
-                    if (idx >= 0 && idx < nsSync.size) {
-                        state.config.value = config.copy(neuralscaleSync = nsSync[idx])
-                    }
-                },
-            )
             val nsPower = listOf(
                 NeuralscaleSettings.POWER_TURBO to stringResource(R.string.neuralscale_power_turbo),
                 NeuralscaleSettings.POWER_BALANCED to stringResource(R.string.neuralscale_power_balanced),

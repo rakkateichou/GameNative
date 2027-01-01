@@ -639,6 +639,9 @@
     <string name="allow_steam_updates">Tillad Steam-opdateringer</string>
     <string name="allow_steam_updates_description">Opdaterer Steam til nyeste version. Reducerer ydelsen markant.</string>
     <string name="steam_type">Steam-type</string>
+    <string name="open_keyboard_on_game_request">Åbn tastaturet, når spillet beder om det</string>
+    <string name="open_keyboard_on_game_request_description">Viser skærmtastaturet eller et tekstfelt, når spillet vil have dig til at skrive</string>
+    <string name="game_text_input_title">Indtast tekst</string>
 
     <!-- Container Configuration: Graphics -->
     <string name="graphics_driver">Grafikdriver</string>
@@ -654,6 +657,8 @@
     <string name="sf_compat_mode">Kompatibilitetstilstand</string>
     <string name="sf_compat_mode_description">Slå fra for bedre ydeevne. Lad være tændt for at rette omvendte farver og forhindre nedbrud.</string>
     <string name="vkd3d_feature_level">VKD3D Feature Level</string>
+    <string name="vkd3d_version">VKD3D-version</string>
+    <string name="vkd3d_needs_newer_dxvk">Kræver DXVK 2.1.0 eller nyere</string>
     <string name="use_dri3">Brug DRI3</string>
     <string name="use_dri3_description">Deaktivering kan løse grafiske fejl på nogle enheder</string>
     <string name="use_legacy_renderer">Brug ældre renderer</string>
@@ -837,6 +842,9 @@
     <string name="allowed_orientations">Tilladte orienteringer</string>
     <string name="select_wine_debug_channels">Vælg Wine debug-kanaler</string>
     <string name="cpu_label">CPU%d</string>
+    <string name="cpu_cluster_prime">Prime</string>
+    <string name="cpu_cluster_performance">Ydeevne</string>
+    <string name="cpu_cluster_efficiency">Effektivitet</string>
     <string name="describe_what_happened">Beskriv hvad der skete</string>
     <string name="get_support_on_discord">Få support på Discord</string>
 
@@ -1002,6 +1010,27 @@
         <item quantity="other">Optimer %1$d spil om måneden.</item>
     </plurals>
     <string name="membership_plan_pro_optimize">Optimer ubegrænset mange spil.</string>
+    <string name="membership_card_how_to">Sådan bruger du dit abonnement</string>
+    <string name="membership_strip_unlimited_wins">Ubegrænset · %1$d kører bedre</string>
+    <string name="membership_strip_left_wins">%1$d tilbage denne måned · %2$d bedre</string>
+    <plurals name="membership_wins_count">
+        <item quantity="one">%1$d spil kører bedre</item>
+        <item quantity="other">%1$d spil kører bedre</item>
+    </plurals>
+    <string name="optimize_result_fps">Billedhastighed +%1$d %%</string>
+    <string name="optimize_result_fps_range">Billedhastighed %1$d → %2$d fps</string>
+    <string name="optimize_result_stutter">Hak −%1$d %%</string>
+    <string name="optimize_result_steady">Stabilt på %1$d fps</string>
+    <string name="membership_plans_from">Planer fra $5/måned</string>
+    <string name="membership_plans_from_priced">Planer fra %1$s/måned</string>
+    <plurals name="membership_ai_fixes">
+        <item quantity="one">Svar, opfølgninger, %1$d tilpasset rettelse om måneden</item>
+        <item quantity="other">Svar, opfølgninger, %1$d tilpassede rettelser om måneden</item>
+    </plurals>
+    <string name="membership_ai_trial_used">Gratis analyse brugt</string>
+    <string name="membership_sheet_title">Dit medlemskab</string>
+    <string name="membership_sheet_optimize_how">Åbn et spils Optioner, og vælg “Optimer”.</string>
+    <string name="membership_sheet_ai_how">Åbn et spils Optioner, og vælg “Få AI-hjælp”. Svar kommer i “AI-hjælp”.</string>
     <string name="membership_plans_title">Bliv medlem</string>
     <string name="support_already_member">Allerede medlem? Log ind</string>
     <string name="support_checkout_expired">Betalingen udløb. Hvis du allerede har betalt, så log ind med den e-mail, du brugte, og din plan vises.</string>
@@ -1580,7 +1609,6 @@
     <string name="game_options_help_info">Hjælp &amp; info</string>
 
     <!-- System Menu -->
-    <string name="press_b_to_close">Tryk B for at lukke</string>
     <string name="menu">Menu</string>
 
     <!-- Gamepad Actions -->
@@ -2002,8 +2030,6 @@
     <string name="optimize_after_helped_cooler">Den ændring hjalp: mindre varme og længere batteritid</string>
     <string name="optimize_after_kept_no_visible">Ingen synlig ændring endnu</string>
     <string name="optimize_after_kept_no_visible_body">Vi har beholdt dette trin og prøver det næste, næste gang du starter spillet.</string>
-    <string name="optimize_measured_fps">+%1$d %% billedhastighed</string>
-    <string name="optimize_measured_stutter">Hak ned med %1$d %%</string>
     <string name="optimize_keep_going">Fortsæt</string>
     <string name="optimize_happy">Jeg er tilfreds</string>
     <string name="optimize_undo">Fortryd</string>
@@ -2410,6 +2436,7 @@
     <string name="debug_report_no_log">Der blev ikke optaget nogen fejlfindingslog for denne kørsel.</string>
     <string name="debug_offer_title">Få AI-hjælp til dette nedbrud</string>
     <string name="debug_offer_message">Den session sluttede for tidligt. Kør %1$s en gang til med fejlfindingslogning, så læser vores AI loggen og fortæller dig, hvad du skal ændre.</string>
+    <string name="debug_offer_message_asked">Kør %1$s en gang til med fejlfindingslogning, så læser vores AI loggen og fortæller dig, hvad du skal ændre.</string>
     <string name="debug_offer_confirm">Start fejlfindingskørsel</string>
     <string name="debug_prerun_title">Få AI-hjælp</string>
     <string name="debug_prerun_message_1">Kører spillet med debug-logning og deler loggen med vores AI på Discord, når du afslutter. Spil, indtil du oplever problemet.</string>
@@ -3146,6 +3173,7 @@
     <string name="boot_progress_reading_interfaces">læser grænseflader</string>
     <string name="boot_progress_graphics_driver">grafikdriver %1$s</string>
     <string name="boot_progress_dxwrapper">dxwrapper %1$s</string>
+    <string name="dxwrapper_arm64_fallback">Denne %1$s virker kun med ARM64EC Proton. Bruger %1$s %2$s til denne start.</string>
     <string name="boot_progress_component">komponent %1$s</string>
     <string name="boot_progress_core_driver">kernedriver %1$s</string>
     <string name="boot_rec_badge">Anbefalet til dig</string>
@@ -3416,6 +3444,8 @@
     <string name="html5_optin_install_path_unresolvable">HTML5-tilvalg kunne ikke fastslå installationsstien.</string>
     <string name="html5_engine_changed">%1$s-motor opdateret: %2$s → %3$s. Containerkonfiguration opdateret.</string>
     <string name="html5_switch_hint">Brug HTML5 for bedre ydeevne (beta)</string>
+    <string name="component_update_title">Nyere komponenter · Opdater</string>
+    <string name="component_update_done">Komponenter opdateret.</string>
     <string name="html5_runtime_graphics_alloc_failure">Kan ikke tildele grafikressourcer til denne titel i HTML5-tilstand. Prøv at skifte til Wine i containerindstillingerne.</string>
     <string name="library_runtime_label">Runtime</string>
     <string name="library_runtime_value_webview">WebView</string>
@@ -3449,11 +3479,6 @@
     <string name="neuralscale_npu_unavailable">Denne enhed kan ikke nå en Hexagon-beregningsnode, så NPU-mulighederne er skjult.</string>
     <string name="neuralscale_full_gpu_withdrawn">FSR 4.1 Full er trukket tilbage på denne enhed, så FSR 4.1 Lite bruges i stedet.</string>
     <string name="neuralscale_no_game_api">Der blev ikke fundet noget DLSS-, XeSS- eller FSR-kald, så den indbyggede upscaler kan ikke bruges til dette spil.</string>
-    <string name="neuralscale_no_resolution">FSR 4 renderer i en fast %1$s, så det er ikke med i listen ved denne skærmstørrelse.</string>
-    <string name="neuralscale_sync">NPU-synkronisering</string>
-    <string name="neuralscale_sync_async">Asynkron</string>
-    <string name="neuralscale_sync_sync">Synkron</string>
-    <string name="neuralscale_sync_description">Venter på hver AI-inferens i stedet for at køre et billede foran.</string>
     <string name="neuralscale_sharpness">Skarphed</string>
     <string name="neuralscale_spoof">Rapporteret GPU</string>
     <string name="neuralscale_spoof_off">Enhed (ingen efterligning)</string>
@@ -3485,4 +3510,29 @@
     <string name="base_game_launch_anyway">Start alligevel</string>
     <string name="base_game_unknown_name">basisspillet (Steam-app %1$d)</string>
     <string name="base_game_uninstall_dependents">%1$s bruges af: %2$s. De kan ikke starte, før du geninstallerer det.</string>
+    <string name="first_game_title">Start med et spil, der kører godt</string>
+    <string name="first_game_subtitle_owned">Disse spil fra dit bibliotek kører godt her og er hurtige at downloade.</string>
+    <string name="first_game_subtitle_free">Ingen af dine spil er et sikkert valg endnu. Disse gratis spil kører godt her og er hurtige at downloade.</string>
+    <string name="first_game_tier_device">Kører godt på denne enhed</string>
+    <string name="first_game_tier_similar">Kører godt på lignende enheder</string>
+    <string name="first_game_label_free">Gratis</string>
+    <string name="first_game_label_demo">Demo</string>
+    <string name="first_game_added_note">Bliver tilføjet til dit Steam-bibliotek</string>
+    <string name="first_game_action_get">Tilføj til bibliotek</string>
+    <string name="first_game_claiming">Tilføjer…</string>
+    <string name="first_game_claim_failed">Spillet kunne ikke tilføjes. Prøv et andet, eller spring over.</string>
+    <string name="first_game_added">Tilføjet til dit Steam-bibliotek</string>
+    <string name="first_game_alternates">Eller prøv et af disse</string>
+    <string name="first_game_alternate_one">Eller prøv dette</string>
+    <string name="first_game_retry_title">%1$s kørte ikke godt</string>
+    <string name="first_game_retry_title_soft">Problemer med %1$s?</string>
+    <string name="first_game_retry_subtitle_owned">Disse spil fra dit bibliotek kører også godt her.</string>
+    <string name="first_game_retry_subtitle_free">Disse gratis spil kører godt her.</string>
+    <string name="first_game_retry_help">Få hjælp til %1$s</string>
+    <string name="first_launch_space_warning">Første start kræver ca. 3,5 GB ledig plads på den interne lagerplads. Du har %1$s.</string>
+    <string name="first_game_skip">Spring over</string>
+    <string name="first_game_more_title">Flere spil til denne enhed</string>
+    <string name="first_game_more_body">Andre spil i dit bibliotek, der også kører godt på denne enhed: %1$d</string>
+    <string name="first_game_more_show">Vis dem</string>
+    <string name="first_game_more_dismiss">Ikke nu</string>
 </resources>

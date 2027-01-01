@@ -818,6 +818,9 @@
     <string name="allow_steam_updates">Zezwól na aktualizacje Steam</string>
     <string name="allow_steam_updates_description">Aktualizuje Steam do najnowszej wersji. Znacząco zmniejsza wydajność.</string>
     <string name="steam_type">Typ Steam</string>
+    <string name="open_keyboard_on_game_request">Otwieraj klawiaturę, gdy gra o to poprosi</string>
+    <string name="open_keyboard_on_game_request_description">Pokazuje klawiaturę ekranową lub pole tekstowe, gdy gra wymaga wpisania tekstu</string>
+    <string name="game_text_input_title">Wpisz tekst</string>
 
     <!-- Container Configuration: Graphics -->
     <string name="graphics_driver">Sterownik graficzny</string>
@@ -833,6 +836,8 @@
     <string name="sf_compat_mode">Tryb zgodności</string>
     <string name="sf_compat_mode_description">Wyłącz dla lepszej wydajności. Włącz, aby naprawić odwrócone kolory i zapobiec awariom.</string>
     <string name="vkd3d_feature_level">Poziom funkcji VKD3D</string>
+    <string name="vkd3d_version">Wersja VKD3D</string>
+    <string name="vkd3d_needs_newer_dxvk">Wymaga DXVK 2.1.0 lub nowszego</string>
     <string name="use_dri3">Użyj DRI3</string>
     <string name="use_dri3_description">Wyłączenie może naprawić błędy graficzne na niektórych urządzeniach</string>
     <string name="use_legacy_renderer">Użyj starszego renderera</string>
@@ -1029,6 +1034,9 @@
     <string name="allowed_orientations">Dozwolone orientacje</string>
     <string name="select_wine_debug_channels">Wybierz kanały debugowania Wine</string>
     <string name="cpu_label">CPU%d</string>
+    <string name="cpu_cluster_prime">Prime</string>
+    <string name="cpu_cluster_performance">Wydajność</string>
+    <string name="cpu_cluster_efficiency">Energooszczędne</string>
     <string name="describe_what_happened">Opisz co się stało</string>
     <string name="get_support_on_discord">Uzyskaj pomoc na Discordzie</string>
 
@@ -1198,6 +1206,31 @@
         <item quantity="other">Optymalizacja %1$d gry miesięcznie.</item>
     </plurals>
     <string name="membership_plan_pro_optimize">Optymalizacja gier bez limitu.</string>
+    <string name="membership_card_how_to">Jak korzystać z planu</string>
+    <string name="membership_strip_unlimited_wins">Bez limitu · lepiej działa: %1$d</string>
+    <string name="membership_strip_left_wins">Zostało w tym miesiącu: %1$d · lepiej: %2$d</string>
+    <plurals name="membership_wins_count">
+        <item quantity="one">%1$d gra działa lepiej</item>
+        <item quantity="few">%1$d gry działają lepiej</item>
+        <item quantity="many">%1$d gier działa lepiej</item>
+        <item quantity="other">%1$d gry działa lepiej</item>
+    </plurals>
+    <string name="optimize_result_fps">Liczba klatek +%1$d %%</string>
+    <string name="optimize_result_fps_range">Liczba klatek %1$d → %2$d fps</string>
+    <string name="optimize_result_stutter">Przycięcia −%1$d %%</string>
+    <string name="optimize_result_steady">Stabilnie %1$d fps</string>
+    <string name="membership_plans_from">Plany od $5/miesiąc</string>
+    <string name="membership_plans_from_priced">Plany od %1$s/miesiąc</string>
+    <plurals name="membership_ai_fixes">
+        <item quantity="one">Odpowiedzi, dalsze odpowiedzi, %1$d własna poprawka miesięcznie</item>
+        <item quantity="few">Odpowiedzi, dalsze odpowiedzi, %1$d własne poprawki miesięcznie</item>
+        <item quantity="many">Odpowiedzi, dalsze odpowiedzi, %1$d własnych poprawek miesięcznie</item>
+        <item quantity="other">Odpowiedzi, dalsze odpowiedzi, %1$d własnej poprawki miesięcznie</item>
+    </plurals>
+    <string name="membership_ai_trial_used">Darmowa analiza wykorzystana</string>
+    <string name="membership_sheet_title">Twoje członkostwo</string>
+    <string name="membership_sheet_optimize_how">Otwórz Opcje gry i wybierz „Optymalizuj”.</string>
+    <string name="membership_sheet_ai_how">Otwórz Opcje gry i wybierz „Uzyskaj pomoc AI”. Odpowiedzi trafiają do sekcji „Pomoc AI”.</string>
     <string name="membership_plans_title">Zostań członkiem</string>
     <string name="support_already_member">Masz już członkostwo? Zaloguj się</string>
     <string name="support_checkout_expired">Ta płatność wygasła. Jeśli już zapłaciłeś, zaloguj się użytym adresem e-mail, a plan się pojawi.</string>
@@ -1778,7 +1811,6 @@
     <string name="game_options_help_info">Pomoc i informacje</string>
 
     <!-- System Menu -->
-    <string name="press_b_to_close">Naciśnij B, aby zamknąć</string>
     <string name="menu">Menu</string>
 
     <!-- Gamepad Actions -->
@@ -2142,8 +2174,6 @@
     <string name="optimize_after_helped_cooler">Ta zmiana pomogła: mniej ciepła i dłuższa praca na baterii</string>
     <string name="optimize_after_kept_no_visible">Na razie bez widocznej zmiany</string>
     <string name="optimize_after_kept_no_visible_body">Zachowaliśmy ten krok i przy następnym uruchomieniu wypróbujemy kolejny.</string>
-    <string name="optimize_measured_fps">+%1$d %% klatek na sekundę</string>
-    <string name="optimize_measured_stutter">Przycięcia mniejsze o %1$d %%</string>
     <string name="optimize_keep_going">Kontynuuj</string>
     <string name="optimize_happy">Jestem zadowolony</string>
     <string name="optimize_undo">Cofnij</string>
@@ -2574,6 +2604,7 @@
     <string name="debug_report_no_log">Dla tego uruchomienia nie przechwycono logu debugowania.</string>
     <string name="debug_offer_title">Uzyskaj pomoc AI przy tej awarii</string>
     <string name="debug_offer_message">Ta sesja zakończyła się przedwcześnie. Uruchom %1$s jeszcze raz z logowaniem debugowania, a nasza AI przeczyta log i powie Ci, co zmienić.</string>
+    <string name="debug_offer_message_asked">Uruchom %1$s jeszcze raz z logowaniem debugowania, a nasza AI przeczyta log i powie Ci, co zmienić.</string>
     <string name="debug_offer_confirm">Rozpocznij uruchomienie debugowania</string>
     <string name="debug_prerun_title">Uzyskaj pomoc AI</string>
     <string name="debug_prerun_message_1">Uruchamia grę z logowaniem debugowania i po wyjściu udostępnia log naszemu AI na Discordzie. Graj, aż wystąpi problem.</string>
@@ -3316,6 +3347,7 @@
     <string name="boot_progress_reading_interfaces">odczytywanie interfejsów</string>
     <string name="boot_progress_graphics_driver">sterownik graficzny %1$s</string>
     <string name="boot_progress_dxwrapper">dxwrapper %1$s</string>
+    <string name="dxwrapper_arm64_fallback">Ten %1$s działa tylko z Protonem ARM64EC. Przy tym uruchomieniu używany jest %1$s %2$s.</string>
     <string name="boot_progress_component">składnik %1$s</string>
     <string name="boot_progress_core_driver">sterownik główny %1$s</string>
     <string name="boot_rec_badge">Polecane dla Ciebie</string>
@@ -3604,6 +3636,8 @@
     <string name="html5_optin_install_path_unresolvable">Włączenie HTML5 nie mogło ustalić ścieżki instalacji.</string>
     <string name="html5_engine_changed">%1$s zaktualizowano silnik: %2$s → %3$s. Odświeżono konfigurację kontenera.</string>
     <string name="html5_switch_hint">Użyj HTML5, aby zwiększyć wydajność (beta)</string>
+    <string name="component_update_title">Nowsze komponenty · Zaktualizuj</string>
+    <string name="component_update_done">Komponenty zaktualizowane.</string>
     <string name="html5_runtime_graphics_alloc_failure">Nie można przydzielić zasobów graficznych tej grze w trybie HTML5. Spróbuj przełączyć na Wine w ustawieniach kontenera.</string>
     <string name="library_runtime_label">Środowisko</string>
     <string name="library_runtime_value_webview">WebView</string>
@@ -3637,11 +3671,6 @@
     <string name="neuralscale_npu_unavailable">To urządzenie nie może połączyć się z węzłem obliczeniowym Hexagon, więc opcje NPU są ukryte.</string>
     <string name="neuralscale_full_gpu_withdrawn">FSR 4.1 Full został wycofany na tym urządzeniu, więc używany jest FSR 4.1 Lite.</string>
     <string name="neuralscale_no_game_api">Nie znaleziono wywołania DLSS, XeSS ani FSR, więc natywny skaler nie jest dostępny w tej grze.</string>
-    <string name="neuralscale_no_resolution">FSR 4 renderuje w stałym %1$s, więc nie jest wyświetlany przy tym rozmiarze ekranu.</string>
-    <string name="neuralscale_sync">Synchronizacja NPU</string>
-    <string name="neuralscale_sync_async">Asynchroniczna</string>
-    <string name="neuralscale_sync_sync">Synchroniczna</string>
-    <string name="neuralscale_sync_description">Czeka na każdą inferencję AI zamiast działać o jedną klatkę do przodu.</string>
     <string name="neuralscale_sharpness">Ostrość</string>
     <string name="neuralscale_spoof">Zgłaszany GPU</string>
     <string name="neuralscale_spoof_off">Urządzenie (bez podszywania się)</string>
@@ -3673,4 +3702,29 @@
     <string name="base_game_launch_anyway">Uruchom mimo to</string>
     <string name="base_game_unknown_name">gra podstawowa (aplikacja Steam %1$d)</string>
     <string name="base_game_uninstall_dependents">%1$s jest potrzebna dla: %2$s. Nie uruchomią się, dopóki nie zainstalujesz jej ponownie.</string>
+    <string name="first_game_title">Zacznij od gry, która dobrze działa</string>
+    <string name="first_game_subtitle_owned">Te gry z Twojej biblioteki dobrze tu działają i szybko się pobierają.</string>
+    <string name="first_game_subtitle_free">Żadna z Twoich gier nie jest jeszcze pewnym wyborem. Te darmowe gry dobrze tu działają i szybko się pobierają.</string>
+    <string name="first_game_tier_device">Dobrze działa na tym urządzeniu</string>
+    <string name="first_game_tier_similar">Dobrze działa na podobnych urządzeniach</string>
+    <string name="first_game_label_free">Darmowa</string>
+    <string name="first_game_label_demo">Demo</string>
+    <string name="first_game_added_note">Zostanie dodana do Twojej biblioteki Steam</string>
+    <string name="first_game_action_get">Dodaj do biblioteki</string>
+    <string name="first_game_claiming">Dodawanie…</string>
+    <string name="first_game_claim_failed">Nie udało się dodać tej gry. Wybierz inną lub pomiń.</string>
+    <string name="first_game_added">Dodano do Twojej biblioteki Steam</string>
+    <string name="first_game_alternates">Albo wypróbuj jedną z tych</string>
+    <string name="first_game_alternate_one">Albo wypróbuj tę</string>
+    <string name="first_game_retry_title">%1$s nie działa dobrze</string>
+    <string name="first_game_retry_title_soft">Problemy z %1$s?</string>
+    <string name="first_game_retry_subtitle_owned">Te gry z Twojej biblioteki też dobrze tu działają.</string>
+    <string name="first_game_retry_subtitle_free">Te darmowe gry dobrze tu działają.</string>
+    <string name="first_game_retry_help">Uzyskaj pomoc dla %1$s</string>
+    <string name="first_launch_space_warning">Pierwsze uruchomienie wymaga około 3,5 GB wolnego miejsca w pamięci wewnętrznej. Masz %1$s.</string>
+    <string name="first_game_skip">Pomiń</string>
+    <string name="first_game_more_title">Więcej gier na to urządzenie</string>
+    <string name="first_game_more_body">Inne gry z Twojej biblioteki, które też dobrze działają na tym urządzeniu: %1$d</string>
+    <string name="first_game_more_show">Pokaż je</string>
+    <string name="first_game_more_dismiss">Nie teraz</string>
 </resources>

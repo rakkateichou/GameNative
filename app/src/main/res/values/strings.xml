@@ -1009,6 +1009,9 @@
     <string name="allow_steam_updates">Allow Steam updates</string>
     <string name="allow_steam_updates_description">Updates Steam to the latest version. Significantly reduces performance.</string>
     <string name="steam_type">Steam Type</string>
+    <string name="open_keyboard_on_game_request">Open keyboard when the game asks</string>
+    <string name="open_keyboard_on_game_request_description">Shows the on-screen keyboard or a text box when the game wants you to type</string>
+    <string name="game_text_input_title">Enter text</string>
 
     <!-- Container Configuration: Epic -->
     <string name="epic_offline_mode">Epic Offline Mode</string>
@@ -1074,11 +1077,6 @@
     <string name="neuralscale_npu_unavailable">This device cannot reach a Hexagon compute node, so the NPU options are hidden.</string>
     <string name="neuralscale_full_gpu_withdrawn">FSR 4.1 Full is withdrawn on this device, so FSR 4.1 Lite is used instead.</string>
     <string name="neuralscale_no_game_api">No DLSS, XeSS or FSR call found, so the native upscaler is not usable on this game.</string>
-    <string name="neuralscale_no_resolution">FSR 4 renders at a fixed %1$s, so it is not listed at this screen size.</string>
-    <string name="neuralscale_sync">NPU Sync</string>
-    <string name="neuralscale_sync_async">Async</string>
-    <string name="neuralscale_sync_sync">Sync</string>
-    <string name="neuralscale_sync_description">Waits for each AI inference instead of running one frame ahead.</string>
     <string name="neuralscale_sharpness">Sharpen</string>
     <string name="neuralscale_spoof">Reported GPU</string>
     <string name="neuralscale_spoof_off">Device (no spoof)</string>
@@ -1112,6 +1110,8 @@
     <string name="sf_compat_mode">Compatibility Mode</string>
     <string name="sf_compat_mode_description">Turn off for better performance. Keep on to fix inverted colors and prevent crashes.</string>
     <string name="vkd3d_feature_level">VKD3D Feature Level</string>
+    <string name="vkd3d_version">VKD3D Version</string>
+    <string name="vkd3d_needs_newer_dxvk">Needs DXVK 2.1.0 or newer</string>
     <string name="use_dri3">Use DRI3</string>
     <string name="use_dri3_description">Disabling may fix graphical glitches on some devices</string>
     <string name="use_legacy_renderer">Use Legacy Renderer</string>
@@ -1281,6 +1281,9 @@
     <string name="allowed_orientations">Allowed Orientations</string>
     <string name="select_wine_debug_channels">Select Wine Debug Channels</string>
     <string name="cpu_label">CPU%d</string>
+    <string name="cpu_cluster_prime">Prime</string>
+    <string name="cpu_cluster_performance">Performance</string>
+    <string name="cpu_cluster_efficiency">Efficiency</string>
     <string name="describe_what_happened">Describe what happened</string>
     <string name="get_support_on_discord">Get support on Discord</string>
 
@@ -1453,6 +1456,27 @@
         <item quantity="other">Optimize %1$d games a month.</item>
     </plurals>
     <string name="membership_plan_pro_optimize">Optimize unlimited games.</string>
+    <string name="membership_card_how_to">How to use your plan</string>
+    <string name="membership_strip_unlimited_wins">Unlimited · %1$d running better</string>
+    <string name="membership_strip_left_wins">%1$d left this month · %2$d better</string>
+    <plurals name="membership_wins_count">
+        <item quantity="one">%1$d game running better</item>
+        <item quantity="other">%1$d games running better</item>
+    </plurals>
+    <string name="optimize_result_fps">Frame rate +%1$d%%</string>
+    <string name="optimize_result_fps_range">Frame rate %1$d → %2$d fps</string>
+    <string name="optimize_result_stutter">Stutter −%1$d%%</string>
+    <string name="optimize_result_steady">Steady at %1$d fps</string>
+    <string name="membership_plans_from">Plans from $5/month</string>
+    <string name="membership_plans_from_priced">Plans from %1$s/month</string>
+    <plurals name="membership_ai_fixes">
+        <item quantity="one">Answers, replies, %1$d\u00A0custom fix a month</item>
+        <item quantity="other">Answers, replies, %1$d\u00A0custom fixes a month</item>
+    </plurals>
+    <string name="membership_ai_trial_used">Free analysis used</string>
+    <string name="membership_sheet_title">Your membership</string>
+    <string name="membership_sheet_optimize_how">Open a game\'s Options and choose Optimize.</string>
+    <string name="membership_sheet_ai_how">Open a game\'s Options and choose Get AI help. Replies arrive in AI Help.</string>
     <string name="support_already_subscribed">This account already has a subscription. You can change your plan on the billing page.</string>
     <string name="support_plan_active">Your plan is active.</string>
     <string name="support_plan_pending">Your plan is still being set up. Please try again in a minute.</string>
@@ -1562,6 +1586,7 @@
     <string name="boot_progress_reading_interfaces">reading interfaces</string>
     <string name="boot_progress_graphics_driver">graphics driver %1$s</string>
     <string name="boot_progress_dxwrapper">dxwrapper %1$s</string>
+    <string name="dxwrapper_arm64_fallback">This %1$s only works with ARM64EC Proton. Using %1$s %2$s for this launch.</string>
     <string name="boot_progress_component">component %1$s</string>
     <string name="boot_progress_core_driver">core driver %1$s</string>
     <string name="settings_info_usage_analytics_title">Usage analytics</string>
@@ -2146,7 +2171,6 @@
     <string name="game_options_help_info">Help &amp; Info</string>
 
     <!-- System Menu -->
-    <string name="press_b_to_close">Press B to close</string>
     <string name="menu">Menu</string>
 
     <!-- Gamepad Actions -->
@@ -2470,8 +2494,6 @@
     <string name="optimize_after_helped_cooler">That change helped: less heat and longer battery life</string>
     <string name="optimize_after_kept_no_visible">No change you can see yet</string>
     <string name="optimize_after_kept_no_visible_body">We kept this step and will try the next one on your next launch.</string>
-    <string name="optimize_measured_fps">+%1$d %% frame rate</string>
-    <string name="optimize_measured_stutter">Stutter down %1$d %%</string>
     <string name="optimize_keep_going">Keep going</string>
     <string name="optimize_happy">I\'m happy</string>
     <string name="optimize_undo">Undo</string>
@@ -2635,6 +2657,7 @@
     <string name="debug_paywall_not_now">Not now</string>
     <string name="debug_offer_title">Get AI help with this crash</string>
     <string name="debug_offer_message">That session ended early. Run %1$s once more with debug logging and our AI will read the log and tell you what to change.</string>
+    <string name="debug_offer_message_asked">Run %1$s once more with debug logging and our AI will read the log and tell you what to change.</string>
     <string name="debug_offer_confirm">Start debug run</string>
     <string name="debug_prerun_title">Get AI help</string>
     <string name="debug_prerun_message_1">Runs the game with debug logging and shares the log with our AI on Discord when you quit. Run the game until you experience the issue.</string>
@@ -3308,6 +3331,8 @@
          before. %1$s = game name, %2$s = old engine, %3$s = new engine. -->
     <string name="html5_engine_changed">%1$s engine updated: %2$s → %3$s. Container config refreshed.</string>
     <string name="html5_switch_hint">Use HTML5 for better performance (beta)</string>
+    <string name="component_update_title">Newer components · Update</string>
+    <string name="component_update_done">Components updated.</string>
 
     <!-- prophylactic shader-compile failure surface. fired when the WebView reports 3+ GLSL
          uniform/varying overflow errors within 15s of launch (typically heavy WebGL2 titles
@@ -3757,4 +3782,29 @@
     <string name="base_game_launch_anyway">Launch anyway</string>
     <string name="base_game_unknown_name">the base game (Steam app %1$d)</string>
     <string name="base_game_uninstall_dependents">%1$s is needed by: %2$s. They will not start until you reinstall it.</string>
+    <string name="first_game_title">Start with a game that runs well</string>
+    <string name="first_game_subtitle_owned">These games from your library run well here and are quick to download.</string>
+    <string name="first_game_subtitle_free">None of your games is a sure fit yet. These free games run well here and are quick to download.</string>
+    <string name="first_game_tier_device">Runs well on this device</string>
+    <string name="first_game_tier_similar">Runs well on similar devices</string>
+    <string name="first_game_label_free">Free</string>
+    <string name="first_game_label_demo">Demo</string>
+    <string name="first_game_added_note">Will be added to your Steam library</string>
+    <string name="first_game_action_get">Add to library</string>
+    <string name="first_game_claiming">Adding…</string>
+    <string name="first_game_claim_failed">Couldn\'t add that game. Try another one or skip.</string>
+    <string name="first_game_added">Added to your Steam library</string>
+    <string name="first_game_alternates">Or try one of these</string>
+    <string name="first_game_alternate_one">Or try this one</string>
+    <string name="first_game_retry_title">%1$s did not run well</string>
+    <string name="first_game_retry_title_soft">Trouble with %1$s?</string>
+    <string name="first_game_retry_subtitle_owned">These games from your library also run well here.</string>
+    <string name="first_game_retry_subtitle_free">These free games run well here.</string>
+    <string name="first_game_retry_help">Get help with %1$s</string>
+    <string name="first_launch_space_warning">First launch needs about 3.5 GB free on internal storage. You have %1$s.</string>
+    <string name="first_game_skip">Skip</string>
+    <string name="first_game_more_title">More games for this device</string>
+    <string name="first_game_more_body">Other games in your library that also run well on this device: %1$d</string>
+    <string name="first_game_more_show">Show them</string>
+    <string name="first_game_more_dismiss">Not now</string>
 </resources>

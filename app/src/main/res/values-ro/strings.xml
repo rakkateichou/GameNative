@@ -812,6 +812,9 @@
 	<string name="allow_steam_updates">Permite actualizările Steam</string>
 	<string name="allow_steam_updates_description">Actualizează Steam la ultima versiune. Reduce semnificativ performanța.</string>
 	<string name="steam_type">Tip Steam</string>
+    <string name="open_keyboard_on_game_request">Deschide tastatura când jocul o cere</string>
+    <string name="open_keyboard_on_game_request_description">Afișează tastatura de pe ecran sau o casetă de text când jocul îți cere să scrii</string>
+    <string name="game_text_input_title">Introdu text</string>
 
     <!-- Container Configuration: Graphics -->
 	<string name="graphics_driver">Driver grafic</string>
@@ -827,6 +830,8 @@
     <string name="sf_compat_mode">Mod de compatibilitate</string>
     <string name="sf_compat_mode_description">Dezactivează pentru performanță mai bună. Lasă activat pentru a corecta culorile inversate și a preveni blocările.</string>
 	<string name="vkd3d_feature_level">Nivel funcțional VKD3D</string>
+	<string name="vkd3d_version">Versiune VKD3D</string>
+	<string name="vkd3d_needs_newer_dxvk">Necesită DXVK 2.1.0 sau mai nou</string>
 	<string name="use_dri3">Folosește DRI3</string>
 	<string name="use_dri3_description">Dezactivarea poate rezolva artefacte grafice pe unele dispozitive</string>
 	<string name="use_legacy_renderer">Folosește redarea veche</string>
@@ -1023,6 +1028,9 @@
 	<string name="allowed_orientations">Orientări permise</string>
 	<string name="select_wine_debug_channels">Selectează canalele de debug Wine</string>
 	<string name="cpu_label">CPU%d</string>
+	<string name="cpu_cluster_prime">Prime</string>
+	<string name="cpu_cluster_performance">Performanță</string>
+	<string name="cpu_cluster_efficiency">Eficiență</string>
 	<string name="describe_what_happened">Descrie ce s-a întâmplat</string>
 	<string name="get_support_on_discord">Obține suport pe Discord</string>
 
@@ -1190,6 +1198,29 @@
         <item quantity="other">Optimizezi %1$d de jocuri pe lună.</item>
     </plurals>
     <string name="membership_plan_pro_optimize">Optimizezi jocuri nelimitat.</string>
+    <string name="membership_card_how_to">Cum îți folosești planul</string>
+    <string name="membership_strip_unlimited_wins">Nelimitat · îmbunătățite: %1$d</string>
+    <string name="membership_strip_left_wins">Rămase luna aceasta: %1$d · îmbunătățite: %2$d</string>
+    <plurals name="membership_wins_count">
+        <item quantity="one">%1$d joc rulează mai bine</item>
+        <item quantity="few">%1$d jocuri rulează mai bine</item>
+        <item quantity="other">%1$d de jocuri rulează mai bine</item>
+    </plurals>
+    <string name="optimize_result_fps">Cadre pe secundă +%1$d %%</string>
+    <string name="optimize_result_fps_range">Cadre pe secundă %1$d → %2$d</string>
+    <string name="optimize_result_stutter">Sacadări −%1$d %%</string>
+    <string name="optimize_result_steady">Stabil la %1$d fps</string>
+    <string name="membership_plans_from">Planuri de la $5/lună</string>
+    <string name="membership_plans_from_priced">Planuri de la %1$s/lună</string>
+    <plurals name="membership_ai_fixes">
+        <item quantity="one">Răspunsuri, continuări, %1$d remediere personalizată pe lună</item>
+        <item quantity="few">Răspunsuri, continuări, %1$d remedieri personalizate pe lună</item>
+        <item quantity="other">Răspunsuri, continuări, %1$d de remedieri personalizate pe lună</item>
+    </plurals>
+    <string name="membership_ai_trial_used">Analiza gratuită folosită</string>
+    <string name="membership_sheet_title">Abonamentul tău</string>
+    <string name="membership_sheet_optimize_how">Deschide Opțiuni la un joc și alege „Optimizează”.</string>
+    <string name="membership_sheet_ai_how">Deschide Opțiuni la un joc și alege „Obține ajutor AI”. Răspunsurile apar în „Ajutor AI”.</string>
     <string name="membership_plans_title">Devino membru</string>
     <string name="support_already_member">Ești deja membru? Conectează-te</string>
     <string name="support_checkout_expired">Această plată a expirat. Dacă ai plătit deja, conectează-te cu e-mailul folosit și planul va apărea.</string>
@@ -1761,7 +1792,6 @@
 	<string name="game_options_help_info">Ajutor &amp; Info</string>
 
 	<!-- System Menu -->
-	<string name="press_b_to_close">Apasă B pentru a închide</string>
 	<string name="menu">Meniu</string>
 
 	<!-- Gamepad Actions -->
@@ -2099,8 +2129,6 @@
     <string name="optimize_after_helped_cooler">Modificarea a ajutat: mai puțină căldură și o baterie care ține mai mult</string>
     <string name="optimize_after_kept_no_visible">Încă nicio schimbare vizibilă</string>
     <string name="optimize_after_kept_no_visible_body">Am păstrat acest pas și îl vom încerca pe următorul la următoarea lansare.</string>
-    <string name="optimize_measured_fps">+%1$d %% rată de cadre</string>
-    <string name="optimize_measured_stutter">Sacadări reduse cu %1$d %%</string>
     <string name="optimize_keep_going">Continuă</string>
     <string name="optimize_happy">Sunt mulțumit</string>
     <string name="optimize_undo">Anulează</string>
@@ -2519,6 +2547,7 @@
     <string name="debug_report_no_log">Nu a fost capturat niciun jurnal de depanare pentru această rulare.</string>
     <string name="debug_offer_title">Primește ajutor de la AI pentru această blocare</string>
     <string name="debug_offer_message">Acea sesiune s-a încheiat prematur. Rulează %1$s încă o dată cu jurnalizarea de depanare, iar AI-ul nostru va citi jurnalul și îți va spune ce să schimbi.</string>
+    <string name="debug_offer_message_asked">Rulează %1$s încă o dată cu jurnalizarea de depanare, iar AI-ul nostru va citi jurnalul și îți va spune ce să schimbi.</string>
     <string name="debug_offer_confirm">Pornește rularea de depanare</string>
     <string name="debug_prerun_title">Primește ajutor de la AI</string>
     <string name="debug_prerun_message_1">Rulează jocul cu jurnal de depanare și partajează jurnalul cu AI-ul nostru pe Discord la ieșire. Joacă până când apare problema.</string>
@@ -3258,6 +3287,7 @@
     <string name="boot_progress_reading_interfaces">se citesc interfețele</string>
     <string name="boot_progress_graphics_driver">driver grafic %1$s</string>
     <string name="boot_progress_dxwrapper">dxwrapper %1$s</string>
+    <string name="dxwrapper_arm64_fallback">Acest %1$s funcționează doar cu Proton ARM64EC. Pentru această lansare se folosește %1$s %2$s.</string>
     <string name="boot_progress_component">componentă %1$s</string>
     <string name="boot_progress_core_driver">driver de bază %1$s</string>
     <string name="boot_rec_badge">Recomandat pentru tine</string>
@@ -3577,6 +3607,8 @@
     <string name="html5_optin_install_path_unresolvable">Activarea HTML5 nu a putut rezolva calea de instalare.</string>
     <string name="html5_engine_changed">Motorul %1$s actualizat: %2$s → %3$s. Configurația containerului a fost reîmprospătată.</string>
     <string name="html5_switch_hint">Folosește HTML5 pentru performanță mai bună (beta)</string>
+    <string name="component_update_title">Componente mai noi · Actualizează</string>
+    <string name="component_update_done">Componente actualizate.</string>
     <string name="html5_runtime_graphics_alloc_failure">Nu se pot aloca resurse grafice pentru acest titlu în modul HTML5. Încercați să comutați la Wine în setările containerului.</string>
     <string name="library_runtime_label">Runtime</string>
     <string name="library_runtime_value_webview">WebView</string>
@@ -3610,11 +3642,6 @@
     <string name="neuralscale_npu_unavailable">Acest dispozitiv nu poate accesa un nod de calcul Hexagon, așa că opțiunile NPU sunt ascunse.</string>
     <string name="neuralscale_full_gpu_withdrawn">FSR 4.1 Full a fost retras pe acest dispozitiv, așa că se folosește FSR 4.1 Lite.</string>
     <string name="neuralscale_no_game_api">Nu s-a găsit niciun apel DLSS, XeSS sau FSR, deci upscalerul nativ nu poate fi folosit în acest joc.</string>
-    <string name="neuralscale_no_resolution">FSR 4 randează la un %1$s fix, așa că nu apare la această dimensiune a ecranului.</string>
-    <string name="neuralscale_sync">Sincronizare NPU</string>
-    <string name="neuralscale_sync_async">Asincron</string>
-    <string name="neuralscale_sync_sync">Sincron</string>
-    <string name="neuralscale_sync_description">Așteaptă fiecare inferență AI în loc să ruleze un cadru înainte.</string>
     <string name="neuralscale_sharpness">Claritate</string>
     <string name="neuralscale_spoof">GPU raportat</string>
     <string name="neuralscale_spoof_off">Dispozitiv (fără mascare)</string>
@@ -3646,4 +3673,29 @@
     <string name="base_game_launch_anyway">Pornește oricum</string>
     <string name="base_game_unknown_name">jocul de bază (aplicația Steam %1$d)</string>
     <string name="base_game_uninstall_dependents">%1$s este necesar pentru: %2$s. Acestea nu vor porni până nu îl reinstalezi.</string>
+    <string name="first_game_title">Începe cu un joc care rulează bine</string>
+    <string name="first_game_subtitle_owned">Aceste jocuri din biblioteca ta rulează bine aici și se descarcă repede.</string>
+    <string name="first_game_subtitle_free">Niciunul dintre jocurile tale nu e încă o alegere sigură. Aceste jocuri gratuite rulează bine aici și se descarcă repede.</string>
+    <string name="first_game_tier_device">Rulează bine pe acest dispozitiv</string>
+    <string name="first_game_tier_similar">Rulează bine pe dispozitive similare</string>
+    <string name="first_game_label_free">Gratuit</string>
+    <string name="first_game_label_demo">Demo</string>
+    <string name="first_game_added_note">Va fi adăugat în biblioteca ta Steam</string>
+    <string name="first_game_action_get">Adaugă în bibliotecă</string>
+    <string name="first_game_claiming">Se adaugă…</string>
+    <string name="first_game_claim_failed">Jocul nu a putut fi adăugat. Încearcă altul sau sari peste.</string>
+    <string name="first_game_added">Adăugat în biblioteca ta Steam</string>
+    <string name="first_game_alternates">Sau încearcă unul dintre acestea</string>
+    <string name="first_game_alternate_one">Sau încearcă-l pe acesta</string>
+    <string name="first_game_retry_title">%1$s nu a rulat bine</string>
+    <string name="first_game_retry_title_soft">Probleme cu %1$s?</string>
+    <string name="first_game_retry_subtitle_owned">Și aceste jocuri din biblioteca ta rulează bine aici.</string>
+    <string name="first_game_retry_subtitle_free">Aceste jocuri gratuite rulează bine aici.</string>
+    <string name="first_game_retry_help">Obține ajutor pentru %1$s</string>
+    <string name="first_launch_space_warning">Prima lansare are nevoie de aproximativ 3,5 GB liberi în memoria internă. Ai %1$s.</string>
+    <string name="first_game_skip">Sari peste</string>
+    <string name="first_game_more_title">Mai multe jocuri pentru acest dispozitiv</string>
+    <string name="first_game_more_body">Alte jocuri din biblioteca ta care rulează bine pe acest dispozitiv: %1$d</string>
+    <string name="first_game_more_show">Arată-le</string>
+    <string name="first_game_more_dismiss">Nu acum</string>
 </resources>

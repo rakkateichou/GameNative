@@ -39,7 +39,7 @@ public class Container {
     public static final String EXTERNAL_DISPLAY_MODE_HYBRID = "hybrid";
     public static final String DEFAULT_EXTERNAL_DISPLAY_MODE = EXTERNAL_DISPLAY_MODE_OFF;
 
-    public static final String DEFAULT_ENV_VARS = "WRAPPER_MAX_IMAGE_COUNT=0 ZINK_DESCRIPTORS=lazy ZINK_DEBUG=compact MESA_SHADER_CACHE_DISABLE=false MESA_SHADER_CACHE_MAX_SIZE=512MB mesa_glthread=true WINEESYNC=1 MESA_VK_WSI_PRESENT_MODE=mailbox TU_DEBUG=noconform VKD3D_SHADER_MODEL=6_0 PULSE_LATENCY_MSEC=144";
+    public static final String DEFAULT_ENV_VARS = "WRAPPER_MAX_IMAGE_COUNT=0 ZINK_DESCRIPTORS=lazy ZINK_DEBUG=compact MESA_SHADER_CACHE_DISABLE=false MESA_SHADER_CACHE_MAX_SIZE=512MB mesa_glthread=true WINEESYNC=1 MESA_VK_WSI_PRESENT_MODE=mailbox TU_DEBUG=noconform PULSE_LATENCY_MSEC=144";
     public static final String DEFAULT_SCREEN_SIZE_16_9 = "1280x720";
     public static final String DEFAULT_SCREEN_SIZE_16_10 = "1280x800";
     public static final String DEFAULT_SCREEN_SIZE_4_3 = "1280x960";
@@ -51,8 +51,8 @@ public class Container {
     public static final String DEFAULT_DISPLAY_RENDERER = "vulkan";
     public static final String DISPLAY_SERVER_X11 = "x11";
     public static final String DISPLAY_SERVER_GAMESCOPE = "gamescope";
-    /** Gamescope scans out through ASurfaceControl/ASurfaceTransaction, which libandroid only exports from API 29 (Android 10). */
-    public static final int GAMESCOPE_MIN_SDK = 29;
+    /** libgamenative_drm.so imports memfd_create, which bionic only exports from API 30 (Android 11); it does not load on Android 10. */
+    public static final int GAMESCOPE_MIN_SDK = 30;
     public static final String DEFAULT_DDRAWRAPPER = "none";
     public static final String DEFAULT_DXWRAPPERCONFIG = "version=" + DefaultVersion.DXVK + ",framerate=0,maxDeviceMemory=0,async=" + DefaultVersion.ASYNC + ",asyncCache=" + DefaultVersion.ASYNC_CACHE + ",vkd3dVersion=" + DefaultVersion.VKD3D + ",vkd3dLevel=12_1" + ",ddrawrapper=" + Container.DEFAULT_DDRAWRAPPER + ",csmt=3" + ",gpuName=NVIDIA GeForce GTX 480" + ",videoMemorySize=2048" + ",strict_shader_math=1" + ",OffscreenRenderingMode=fbo" + ",renderer=gl";;
     public static final String DEFAULT_GRAPHICSDRIVERCONFIG = "vulkanVersion=1.3" + ",version=" + DefaultVersion.WRAPPER + ",blacklistedExtensions=" + ",maxDeviceMemory=0" + ",presentMode=mailbox" + ",syncFrame=0" + ",disablePresentWait=0" + ",resourceType=auto" + ",bcnEmulation=auto" + ",bcnEmulationType=compute" + ",bcnEmulationCache=1" + ",gpuName=Device";
@@ -173,6 +173,8 @@ public class Container {
     private boolean touchscreenMode = app.gamenative.BuildConfig.XR_BUILD;
     // Shooter mode
     private boolean shooterMode = true;
+    // Open the keyboard when a game under headless Steam asks for text
+    private boolean openKeyboardOnGameRequest = true;
     // Serialised JSON gesture configuration (used when touchscreenMode is true)
     private String gestureConfig = "";
     // Serialised JSON shooter mode configuration (used when shooterMode is true)
@@ -931,6 +933,7 @@ public class Container {
             data.put("touchscreenMode", touchscreenMode);
             // Shooter mode flag
             data.put("shooterMode", shooterMode);
+            data.put("openKeyboardOnGameRequest", openKeyboardOnGameRequest);
             // Gesture configuration JSON
             if (gestureConfig != null && !gestureConfig.isEmpty()) {
                 data.put("gestureConfig", gestureConfig);
@@ -1189,6 +1192,9 @@ public class Container {
                     break;
                 case "shooterMode" :
                     setShooterMode(data.getBoolean(key));
+                    break;
+                case "openKeyboardOnGameRequest" :
+                    setOpenKeyboardOnGameRequest(data.getBoolean(key));
                     break;
                 case "gestureConfig" :
                     setGestureConfig(data.optString(key, ""));
@@ -1499,6 +1505,14 @@ public class Container {
 
     public void setShooterMode(boolean shooterMode) {
         this.shooterMode = shooterMode;
+    }
+
+    public boolean isOpenKeyboardOnGameRequest() {
+        return openKeyboardOnGameRequest;
+    }
+
+    public void setOpenKeyboardOnGameRequest(boolean openKeyboardOnGameRequest) {
+        this.openKeyboardOnGameRequest = openKeyboardOnGameRequest;
     }
 
     // Gesture configuration JSON

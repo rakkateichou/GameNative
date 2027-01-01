@@ -800,6 +800,9 @@
     <string name="allow_steam_updates">允許 Steam 更新</string>
     <string name="allow_steam_updates_description">將 Steam 更新至最新版本, 會顯著降低效能</string>
     <string name="steam_type">Steam 類型</string>
+    <string name="open_keyboard_on_game_request">遊戲要求時開啟鍵盤</string>
+    <string name="open_keyboard_on_game_request_description">遊戲需要輸入文字時，顯示螢幕鍵盤或文字方塊</string>
+    <string name="game_text_input_title">輸入文字</string>
 
     <!-- Container Configuration: Graphics -->
     <string name="graphics_driver">圖形驅動程式</string>
@@ -814,6 +817,8 @@
     <string name="sf_compat_mode">相容模式</string>
     <string name="sf_compat_mode_description">關閉以提升效能。開啟以修正顏色反轉並防止當機。</string>
     <string name="vkd3d_feature_level">VKD3D Feature Level</string>
+    <string name="vkd3d_version">VKD3D 版本</string>
+    <string name="vkd3d_needs_newer_dxvk">需要 DXVK 2.1.0 或更新版本</string>
     <string name="use_dri3">使用 DRI3</string>
     <string name="use_dri3_description">在某些裝置上停用此功能或許能修復圖形故障</string>
     <string name="use_legacy_renderer">使用舊版渲染器</string>
@@ -1010,6 +1015,9 @@
     <string name="allowed_orientations">允許的螢幕方向</string>
     <string name="select_wine_debug_channels">選擇 Wine 偵錯通道</string>
     <string name="cpu_label">CPU%d</string>
+    <string name="cpu_cluster_prime">超大核</string>
+    <string name="cpu_cluster_performance">效能核</string>
+    <string name="cpu_cluster_efficiency">節能核</string>
     <string name="describe_what_happened">描述發生了什麼</string>
     <string name="get_support_on_discord">在 Discord 上獲取支援</string>
 
@@ -1173,6 +1181,25 @@
         <item quantity="other">每月最佳化 %1$d 款遊戲。</item>
     </plurals>
     <string name="membership_plan_pro_optimize">無限制最佳化遊戲。</string>
+    <string name="membership_card_how_to">方案使用方式</string>
+    <string name="membership_strip_unlimited_wins">無限制 · %1$d 款執行更好</string>
+    <string name="membership_strip_left_wins">本月剩餘 %1$d 款 · %2$d 款更好</string>
+    <plurals name="membership_wins_count">
+        <item quantity="other">%1$d 款遊戲執行更好</item>
+    </plurals>
+    <string name="optimize_result_fps">幀率 +%1$d %%</string>
+    <string name="optimize_result_fps_range">幀率 %1$d → %2$d fps</string>
+    <string name="optimize_result_stutter">卡頓 −%1$d %%</string>
+    <string name="optimize_result_steady">穩定在 %1$d fps</string>
+    <string name="membership_plans_from">方案 $5/月起</string>
+    <string name="membership_plans_from_priced">方案 %1$s/月起</string>
+    <plurals name="membership_ai_fixes">
+        <item quantity="other">解答、回覆、每月 %1$d 次客製修正</item>
+    </plurals>
+    <string name="membership_ai_trial_used">免費分析已使用</string>
+    <string name="membership_sheet_title">我的會員</string>
+    <string name="membership_sheet_optimize_how">開啟遊戲的選項，然後選擇「最佳化」。</string>
+    <string name="membership_sheet_ai_how">開啟遊戲的選項，然後選擇「取得 AI 幫助」。回覆會顯示在「AI 幫助」中。</string>
     <string name="membership_plans_title">成為會員</string>
     <string name="support_already_member">已經是會員？登入</string>
     <string name="support_checkout_expired">此次付款已逾時。如果你已付款，請用付款時使用的電子郵件登入，方案就會顯示。</string>
@@ -1740,7 +1767,6 @@
     <string name="game_options_help_info">幫助與資訊</string>
 
     <!-- System Menu -->
-    <string name="press_b_to_close">按 B 關閉</string>
     <string name="menu">選單</string>
 
     <!-- Gamepad Actions -->
@@ -2091,8 +2117,6 @@
     <string name="optimize_after_helped_cooler">這項變更有效：發熱更少，續航更長</string>
     <string name="optimize_after_kept_no_visible">暫時還看不出變化</string>
     <string name="optimize_after_kept_no_visible_body">我們保留了這一步，下次啟動時會嘗試下一步。</string>
-    <string name="optimize_measured_fps">幀率 +%1$d %%</string>
-    <string name="optimize_measured_stutter">卡頓減少 %1$d %%</string>
     <string name="optimize_keep_going">繼續</string>
     <string name="optimize_happy">我很滿意</string>
     <string name="optimize_undo">復原</string>
@@ -2531,6 +2555,7 @@
     <string name="debug_report_no_log">本次執行未擷取除錯記錄。</string>
     <string name="debug_offer_title">取得 AI 協助解決此當機</string>
     <string name="debug_offer_message">該工作階段提前結束了。開啟除錯記錄再執行一次 %1$s，我們的 AI 會閱讀記錄並告訴你需要更改什麼。</string>
+    <string name="debug_offer_message_asked">開啟除錯記錄再執行一次 %1$s，我們的 AI 會閱讀記錄並告訴你需要更改什麼。</string>
     <string name="debug_offer_confirm">開始除錯執行</string>
     <string name="debug_prerun_title">取得 AI 協助</string>
     <string name="debug_prerun_message_1">以除錯日誌執行遊戲，退出後將日誌分享給我們在 Discord 上的 AI。請持續執行遊戲，直到問題出現。</string>
@@ -3264,6 +3289,7 @@
     <string name="boot_progress_reading_interfaces">正在讀取介面</string>
     <string name="boot_progress_graphics_driver">圖形驅動程式 %1$s</string>
     <string name="boot_progress_dxwrapper">dxwrapper %1$s</string>
+    <string name="dxwrapper_arm64_fallback">此 %1$s 僅適用於 ARM64EC Proton。本次啟動將使用 %1$s %2$s。</string>
     <string name="boot_progress_component">元件 %1$s</string>
     <string name="boot_progress_core_driver">核心驅動程式 %1$s</string>
     <string name="boot_rec_badge">為你推薦</string>
@@ -3525,6 +3551,8 @@
     <string name="html5_optin_install_path_unresolvable">HTML5 啟用功能無法解析安裝路徑。</string>
     <string name="html5_engine_changed">%1$s 引擎已更新：%2$s → %3$s。容器設定已重新整理。</string>
     <string name="html5_switch_hint">使用 HTML5 以獲得更好的效能（測試版）</string>
+    <string name="component_update_title">更新的元件 · 更新</string>
+    <string name="component_update_done">元件已更新。</string>
     <string name="html5_runtime_graphics_alloc_failure">無法為此遊戲在 HTML5 模式下配置圖形資源。請嘗試在容器設定中切換為 Wine。</string>
     <string name="library_runtime_label">執行環境</string>
     <string name="library_runtime_value_webview">WebView</string>
@@ -3558,11 +3586,6 @@
     <string name="neuralscale_npu_unavailable">此裝置無法存取 Hexagon 運算節點，因此 NPU 選項已隱藏。</string>
     <string name="neuralscale_full_gpu_withdrawn">此裝置已撤下 FSR 4.1 Full，因此改用 FSR 4.1 Lite。</string>
     <string name="neuralscale_no_game_api">未偵測到 DLSS、XeSS 或 FSR 呼叫，因此此遊戲無法使用原生超解析度。</string>
-    <string name="neuralscale_no_resolution">FSR 4 以固定 %1$s 渲染，因此此螢幕尺寸下不會列出。</string>
-    <string name="neuralscale_sync">NPU 同步</string>
-    <string name="neuralscale_sync_async">非同步</string>
-    <string name="neuralscale_sync_sync">同步</string>
-    <string name="neuralscale_sync_description">等待每次 AI 推論完成，而不是提前一個影格執行。</string>
     <string name="neuralscale_sharpness">銳化</string>
     <string name="neuralscale_spoof">回報的 GPU</string>
     <string name="neuralscale_spoof_off">裝置（不偽裝）</string>
@@ -3594,4 +3617,29 @@
     <string name="base_game_launch_anyway">仍要啟動</string>
     <string name="base_game_unknown_name">基礎遊戲（Steam 應用程式 %1$d）</string>
     <string name="base_game_uninstall_dependents">%2$s 需要 %1$s。在重新安裝之前，這些遊戲將無法啟動。</string>
+    <string name="first_game_title">從一款執行順暢的遊戲開始</string>
+    <string name="first_game_subtitle_owned">你收藏庫中的這些遊戲在這台裝置上執行順暢，下載也很快。</string>
+    <string name="first_game_subtitle_free">你的遊戲中暫時沒有穩妥的選擇。這些免費遊戲在這台裝置上執行順暢，下載也很快。</string>
+    <string name="first_game_tier_device">在這台裝置上執行順暢</string>
+    <string name="first_game_tier_similar">在類似裝置上執行順暢</string>
+    <string name="first_game_label_free">免費</string>
+    <string name="first_game_label_demo">試玩版</string>
+    <string name="first_game_added_note">將加入你的 Steam 收藏庫</string>
+    <string name="first_game_action_get">加入收藏庫</string>
+    <string name="first_game_claiming">正在加入…</string>
+    <string name="first_game_claim_failed">無法加入該遊戲。請換一個或略過。</string>
+    <string name="first_game_added">已加入你的 Steam 收藏庫</string>
+    <string name="first_game_alternates">或者試試這些</string>
+    <string name="first_game_alternate_one">或者試試這款</string>
+    <string name="first_game_retry_title">%1$s 執行不佳</string>
+    <string name="first_game_retry_title_soft">%1$s 遇到問題了嗎？</string>
+    <string name="first_game_retry_subtitle_owned">你收藏庫中的這些遊戲在這台裝置上也執行順暢。</string>
+    <string name="first_game_retry_subtitle_free">這些免費遊戲在這台裝置上執行順暢。</string>
+    <string name="first_game_retry_help">取得 %1$s 的協助</string>
+    <string name="first_launch_space_warning">首次啟動需要內部儲存空間約 3.5 GB 可用空間。目前可用 %1$s。</string>
+    <string name="first_game_skip">略過</string>
+    <string name="first_game_more_title">更多適合這台裝置的遊戲</string>
+    <string name="first_game_more_body">你收藏庫中其他在這台裝置上也執行順暢的遊戲：%1$d 款</string>
+    <string name="first_game_more_show">查看</string>
+    <string name="first_game_more_dismiss">以後再說</string>
 </resources>

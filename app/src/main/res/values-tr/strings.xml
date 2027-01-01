@@ -891,6 +891,9 @@
     <string name="allow_steam_updates">Steam güncellemelerine izin ver</string>
     <string name="allow_steam_updates_description">Steam’i en son sürüme günceller. Performansı belirgin şekilde düşürür.</string>
     <string name="steam_type">Steam türü</string>
+    <string name="open_keyboard_on_game_request">Oyun istediğinde klavyeyi aç</string>
+    <string name="open_keyboard_on_game_request_description">Oyun yazı girmenizi istediğinde ekran klavyesini veya bir metin kutusunu gösterir</string>
+    <string name="game_text_input_title">Metin girin</string>
     <string name="epic_offline_mode">Epic çevrimdışı modu</string>
     <string name="epic_offline_mode_description">Epic oyunlarını çevrimdışı modda başlatır</string>
     <string name="graphics_driver">Grafik sürücüsü</string>
@@ -939,6 +942,8 @@
     <string name="sf_compat_mode">Uyumluluk modu</string>
     <string name="sf_compat_mode_description">Daha iyi performans için kapatın. Ters renkleri düzeltmek ve çökmeleri önlemek için açık tutun.</string>
     <string name="vkd3d_feature_level">VKD3D özellik düzeyi</string>
+    <string name="vkd3d_version">VKD3D sürümü</string>
+    <string name="vkd3d_needs_newer_dxvk">DXVK 2.1.0 veya daha yenisi gerekir</string>
     <string name="use_dri3">DRI3 kullan</string>
     <string name="use_dri3_description">Kapatmak bazı cihazlardaki görüntü hatalarını düzeltebilir</string>
     <string name="use_legacy_renderer">Eski oluşturucuyu kullan</string>
@@ -1091,6 +1096,9 @@
     <string name="allowed_orientations">İzin verilen yönler</string>
     <string name="select_wine_debug_channels">Wine hata ayıklama kanallarını seç</string>
     <string name="cpu_label">CPU%d</string>
+    <string name="cpu_cluster_prime">Prime</string>
+    <string name="cpu_cluster_performance">Performans</string>
+    <string name="cpu_cluster_efficiency">Verimlilik</string>
     <string name="describe_what_happened">Ne olduğunu anlatın</string>
     <string name="get_support_on_discord">Discord’da destek alın</string>
     <string name="driver_manager">Sürücü yöneticisi</string>
@@ -1251,6 +1259,27 @@
         <item quantity="other">Ayda %1$d oyunu optimize edin.</item>
     </plurals>
     <string name="membership_plan_pro_optimize">Sınırsız oyunu optimize edin.</string>
+    <string name="membership_card_how_to">Planınızı nasıl kullanırsınız</string>
+    <string name="membership_strip_unlimited_wins">Sınırsız · %1$d oyun daha iyi</string>
+    <string name="membership_strip_left_wins">Bu ay %1$d kaldı · %2$d daha iyi</string>
+    <plurals name="membership_wins_count">
+        <item quantity="one">%1$d oyun daha iyi çalışıyor</item>
+        <item quantity="other">%1$d oyun daha iyi çalışıyor</item>
+    </plurals>
+    <string name="optimize_result_fps">Kare hızı +%1$d %%</string>
+    <string name="optimize_result_fps_range">Kare hızı %1$d → %2$d fps</string>
+    <string name="optimize_result_stutter">Takılmalar −%1$d %%</string>
+    <string name="optimize_result_steady">%1$d fps\'de sabit</string>
+    <string name="membership_plans_from">5 $/ay\'dan başlayan planlar</string>
+    <string name="membership_plans_from_priced">%1$s/ay\'dan başlayan planlar</string>
+    <plurals name="membership_ai_fixes">
+        <item quantity="one">Yanıtlar, takip yanıtları, ayda %1$d özel düzeltme</item>
+        <item quantity="other">Yanıtlar, takip yanıtları, ayda %1$d özel düzeltme</item>
+    </plurals>
+    <string name="membership_ai_trial_used">Ücretsiz analiz kullanıldı</string>
+    <string name="membership_sheet_title">Üyeliğiniz</string>
+    <string name="membership_sheet_optimize_how">Bir oyunun Seçenekler menüsünü açın ve “Optimize et” seçeneğini seçin.</string>
+    <string name="membership_sheet_ai_how">Bir oyunun Seçenekler menüsünü açın ve “YZ yardımı al” seçeneğini seçin. Yanıtlar “YZ Yardım” bölümüne gelir.</string>
     <string name="support_already_subscribed">Bu hesabın zaten bir aboneliği var. Planınızı faturalama sayfasından değiştirebilirsiniz.</string>
     <string name="support_plan_active">Planınız etkin.</string>
     <string name="support_plan_pending">Planınız hâlâ hazırlanıyor. Lütfen bir dakika sonra tekrar deneyin.</string>
@@ -1356,6 +1385,7 @@
     <string name="boot_progress_reading_interfaces">arayüzler okunuyor</string>
     <string name="boot_progress_graphics_driver">grafik sürücüsü %1$s</string>
     <string name="boot_progress_dxwrapper">dxwrapper %1$s</string>
+    <string name="dxwrapper_arm64_fallback">Bu %1$s yalnızca ARM64EC Proton ile çalışır. Bu açılışta %1$s %2$s kullanılıyor.</string>
     <string name="boot_progress_component">bileşen %1$s</string>
     <string name="boot_progress_core_driver">çekirdek sürücü %1$s</string>
     <string name="settings_info_usage_analytics_title">Kullanım analitikleri</string>
@@ -1877,7 +1907,6 @@
     <string name="game_options_container">Konteyner</string>
     <string name="game_options_cloud_saves">Bulut kayıtları</string>
     <string name="game_options_help_info">Yardım ve bilgi</string>
-    <string name="press_b_to_close">Kapatmak için B’ye basın</string>
     <string name="menu">Menü</string>
     <string name="action_select">Seç</string>
     <string name="action_refresh">Yenile</string>
@@ -2170,8 +2199,6 @@
     <string name="optimize_after_helped_cooler">Bu değişiklik işe yaradı: daha az ısınma ve daha uzun pil ömrü</string>
     <string name="optimize_after_kept_no_visible">Henüz gözle görülür bir değişiklik yok</string>
     <string name="optimize_after_kept_no_visible_body">Bu adımı koruduk ve bir sonraki başlatmada sıradakini deneyeceğiz.</string>
-    <string name="optimize_measured_fps">+%1$d %% kare hızı</string>
-    <string name="optimize_measured_stutter">Takılmalar %1$d %% azaldı</string>
     <string name="optimize_keep_going">Devam et</string>
     <string name="optimize_happy">Memnunum</string>
     <string name="optimize_undo">Geri al</string>
@@ -2335,6 +2362,7 @@
     <string name="debug_paywall_not_now">Şimdi değil</string>
     <string name="debug_offer_title">Bu çökme için YZ yardımı alın</string>
     <string name="debug_offer_message">O oturum erken bitti. %1$s oyununu hata ayıklama günlüğüyle bir kez daha çalıştırın; YZ günlüğü okuyup neyi değiştirmeniz gerektiğini söyler.</string>
+    <string name="debug_offer_message_asked">%1$s oyununu hata ayıklama günlüğüyle bir kez daha çalıştırın; YZ günlüğü okuyup neyi değiştirmeniz gerektiğini söyler.</string>
     <string name="debug_offer_confirm">Hata ayıklama çalıştırmasını başlat</string>
     <string name="debug_prerun_title">YZ yardımı al</string>
     <string name="debug_prerun_message_1">Oyunu hata ayıklama günlüğüyle çalıştırır ve siz çıkınca günlüğü Discord’daki YZ ile paylaşır. Sorunu yaşayana kadar oyunu çalıştırın.</string>
@@ -3405,6 +3433,8 @@
     <string name="html5_optin_install_path_unresolvable">HTML5 etkinleştirme, kurulum yolunu çözümleyemedi.</string>
     <string name="html5_engine_changed">%1$s motoru güncellendi: %2$s → %3$s. Konteyner yapılandırması yenilendi.</string>
     <string name="html5_switch_hint">Daha iyi performans için HTML5 kullan (beta)</string>
+    <string name="component_update_title">Daha yeni bileşenler · Güncelle</string>
+    <string name="component_update_done">Bileşenler güncellendi.</string>
     <string name="html5_runtime_graphics_alloc_failure">HTML5 modunda bu oyun için grafik kaynakları ayrılamıyor. Lütfen konteyner ayarlarından Wine\'a geçmeyi deneyin.</string>
     <string name="library_runtime_label">Çalışma ortamı</string>
     <string name="library_runtime_value_webview">WebView</string>
@@ -3438,11 +3468,6 @@
     <string name="neuralscale_npu_unavailable">Bu cihaz bir Hexagon hesaplama düğümüne ulaşamıyor, bu yüzden NPU seçenekleri gizleniyor.</string>
     <string name="neuralscale_full_gpu_withdrawn">FSR 4.1 Full bu cihazda geri çekildi, bu yüzden yerine FSR 4.1 Lite kullanılıyor.</string>
     <string name="neuralscale_no_game_api">DLSS, XeSS veya FSR çağrısı bulunamadı, bu yüzden yerleşik ölçekleyici bu oyunda kullanılamıyor.</string>
-    <string name="neuralscale_no_resolution">FSR 4 sabit %1$s değerinde işlediği için bu ekran boyutunda listelenmez.</string>
-    <string name="neuralscale_sync">NPU Eşitleme</string>
-    <string name="neuralscale_sync_async">Eşzamansız</string>
-    <string name="neuralscale_sync_sync">Eşzamanlı</string>
-    <string name="neuralscale_sync_description">Bir kare önde çalışmak yerine her AI çıkarımını bekler.</string>
     <string name="neuralscale_sharpness">Keskinlik</string>
     <string name="neuralscale_spoof">Bildirilen GPU</string>
     <string name="neuralscale_spoof_off">Cihaz (taklit yok)</string>
@@ -3474,4 +3499,29 @@
     <string name="base_game_launch_anyway">Yine de başlat</string>
     <string name="base_game_unknown_name">ana oyun (Steam uygulaması %1$d)</string>
     <string name="base_game_uninstall_dependents">%1$s şunlar için gerekli: %2$s. Yeniden yükleyene kadar başlamayacaklar.</string>
+    <string name="first_game_title">İyi çalışan bir oyunla başla</string>
+    <string name="first_game_subtitle_owned">Kütüphanendeki bu oyunlar burada iyi çalışıyor ve hızlı iniyor.</string>
+    <string name="first_game_subtitle_free">Oyunlarından hiçbiri henüz kesin uygun değil. Bu ücretsiz oyunlar burada iyi çalışıyor ve hızlı iniyor.</string>
+    <string name="first_game_tier_device">Bu cihazda iyi çalışıyor</string>
+    <string name="first_game_tier_similar">Benzer cihazlarda iyi çalışıyor</string>
+    <string name="first_game_label_free">Ücretsiz</string>
+    <string name="first_game_label_demo">Demo</string>
+    <string name="first_game_added_note">Steam kütüphanene eklenecek</string>
+    <string name="first_game_action_get">Kütüphaneye ekle</string>
+    <string name="first_game_claiming">Ekleniyor…</string>
+    <string name="first_game_claim_failed">Oyun eklenemedi. Başka birini dene veya atla.</string>
+    <string name="first_game_added">Steam kütüphanene eklendi</string>
+    <string name="first_game_alternates">Ya da bunlardan birini dene</string>
+    <string name="first_game_alternate_one">Ya da bunu dene</string>
+    <string name="first_game_retry_title">%1$s iyi çalışmadı</string>
+    <string name="first_game_retry_title_soft">%1$s ile sorun mu var?</string>
+    <string name="first_game_retry_subtitle_owned">Kütüphanendeki bu oyunlar da burada iyi çalışıyor.</string>
+    <string name="first_game_retry_subtitle_free">Bu ücretsiz oyunlar burada iyi çalışıyor.</string>
+    <string name="first_game_retry_help">%1$s için yardım al</string>
+    <string name="first_launch_space_warning">İlk açılış için dahili depolamada yaklaşık 3,5 GB boş alan gerekir. Sende %1$s var.</string>
+    <string name="first_game_skip">Atla</string>
+    <string name="first_game_more_title">Bu cihaz için daha fazla oyun</string>
+    <string name="first_game_more_body">Kütüphanende bu cihazda da iyi çalışan diğer oyunlar: %1$d</string>
+    <string name="first_game_more_show">Göster</string>
+    <string name="first_game_more_dismiss">Şimdi değil</string>
 </resources>

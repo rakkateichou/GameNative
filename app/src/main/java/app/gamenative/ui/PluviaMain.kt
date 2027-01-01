@@ -73,9 +73,12 @@ import app.gamenative.enums.SaveLocation
 import app.gamenative.enums.SyncResult
 import app.gamenative.events.AndroidEvent
 import app.gamenative.events.SteamEvent
+import app.gamenative.filedetect.GameFileDetection
 import app.gamenative.gamefixes.GameFixesRegistry
+import app.gamenative.neuralscale.NeuralScalePayload
 import app.gamenative.optimize.OptimizeController
 import app.gamenative.service.ActiveGameRegistry
+import app.gamenative.service.SteamAccountIdUnavailableException
 import app.gamenative.service.SteamService
 import app.gamenative.service.download.SteamDownloadMode
 import app.gamenative.service.ea.EaCloudPreference
@@ -133,10 +136,12 @@ import app.gamenative.launch.LaunchReadiness
 import app.gamenative.launch.SteamAgreementGate
 import app.gamenative.ui.enums.DialogType
 import app.gamenative.ui.enums.Orientation
+import app.gamenative.ui.model.FirstGameFollowUp
 import app.gamenative.ui.model.MainViewModel
 import app.gamenative.ui.screen.DebugPaywallScreen
 import app.gamenative.ui.screen.HomeScreen
 import app.gamenative.ui.screen.PluviaScreen
+import app.gamenative.ui.screen.library.components.MembershipSheet
 import app.gamenative.ui.screen.login.UserLoginScreen
 import app.gamenative.ui.screen.settings.SettingsScreen
 import app.gamenative.ui.screen.support.SnackbarActionContent
@@ -217,7 +222,7 @@ private var workshopUpdateDeferred: CompletableDeferred<Boolean>? = null
 private var steamUpdateDeferred: CompletableDeferred<Boolean>? = null
 
 /** Valve Windows client tree (build 1788652215, 2026-09-03) + headless steam.exe for Real Steam mode; see extractSteamFiles. */
-const val REAL_STEAM_CLIENT_ARCHIVE = "steamhost-20261204.tzst"
+const val REAL_STEAM_CLIENT_ARCHIVE = "steamhost-20261228.tzst"
 
 /** gbe_fork release-2026_09_27 experimental steamclient + ColdClientLoader, plus StubDRM64; see SteamUtils.replaceSteamclientDll. */
 const val STEAM_EMULATOR_ARCHIVE = "experimental-drm-20261029.tzst"
@@ -353,7 +358,7 @@ private const val LAUNCH_PITCH_COOLDOWN_MS = 5 * 24 * 60 * 60 * 1000L
 private const val LAUNCH_CURTAIN_ART_TRIES = 8
 private const val LAUNCH_CURTAIN_ART_RETRY_MS = 250L
 
-private fun trackMembershipPrompt(event: String, trigger: String) {
+internal fun trackMembershipPrompt(event: String, trigger: String) {
     if (PrefManager.usageAnalyticsEnabled) {
         PostHog.capture(
             event = event,
@@ -508,6 +513,24 @@ fun PluviaMain(
             Membership.plansRequested.value = false
             membershipPlansVisible = true
         }
+    }
+    // The plan sheet opens once when a plan starts on the signed-in account, so a new member sees how to use it.
+    // The membership analytics also notice a plan start, but only with analytics on, and they count the first
+    // sighting of an account that already has a plan, which is not a start.
+    var planStartPending by rememberSaveable { mutableStateOf(false) }
+    var loadedTier by rememberSaveable { mutableStateOf<String?>(null) }
+    val accountTier = AccountApi.account.value?.tier.takeIf { PrefManager.gameNativeSignedIn.value }
+    val accountSignedIn = PrefManager.gameNativeSignedIn.value
+    LaunchedEffect(accountTier, accountSignedIn) {
+        // Another account's plan is not a plan that started.
+        if (!accountSignedIn) {
+            loadedTier = null
+            planStartPending = false
+            return@LaunchedEffect
+        }
+        val before = loadedTier
+        if (accountTier != null) loadedTier = accountTier
+        if (before != null && !Membership.isPaidTier(before) && Membership.isPaidTier(accountTier)) planStartPending = true
     }
     var debugAccountPrompt by rememberSaveable { mutableStateOf<String?>(null) }
     var aiDebugOfferAppId by rememberSaveable { mutableStateOf("") }
@@ -1015,15 +1038,18 @@ fun PluviaMain(
                     aiDebugOfferTrigger = event.trigger
                     AccountApi.loadSignedInState()
                     trackAiDebugOffer("ai_debug_offer_shown", event.appId, event.trigger)
+                    // Asked for from the first-game screen: no crash and no early end is known, so the text names neither.
+                    val asked = event.trigger == FirstGameFollowUp.HELP_TRIGGER
+                    val offerGame = ContainerUtils.resolveGameName(event.appId)
                     val offerMessage = context.getString(
-                        R.string.debug_offer_message,
-                        ContainerUtils.resolveGameName(event.appId),
+                        if (asked) R.string.debug_offer_message_asked else R.string.debug_offer_message,
+                        offerGame,
                     )
                     val trialNote = if (Membership.aiTrialOffered()) " " + context.getString(R.string.debug_trial_note) else ""
                     msgDialogState = MessageDialogState(
                         visible = true,
                         type = DialogType.AI_DEBUG_OFFER,
-                        title = context.getString(R.string.debug_offer_title),
+                        title = if (asked) context.getString(R.string.first_game_retry_help, offerGame) else context.getString(R.string.debug_offer_title),
                         message = offerMessage + trialNote,
                         confirmBtnText = context.getString(R.string.debug_offer_confirm),
                         dismissBtnText = context.getString(R.string.close),
@@ -1176,15 +1202,21 @@ fun PluviaMain(
         )
     }
 
+    val onShowAiHelpOffer: (AndroidEvent.ShowAiHelpOffer) -> Unit = { event ->
+        viewModel.showAiDebugOffer(event.appId, event.trigger)
+    }
+
     LaunchedEffect(Unit) {
         PluviaApp.events.on<AndroidEvent.PromptSaveContainerConfig, Unit>(onPromptSaveConfig)
         PluviaApp.events.on<AndroidEvent.ShowGameFeedback, Unit>(onShowGameFeedback)
+        PluviaApp.events.on<AndroidEvent.ShowAiHelpOffer, Unit>(onShowAiHelpOffer)
     }
 
     DisposableEffect(Unit) {
         onDispose {
             PluviaApp.events.off<AndroidEvent.PromptSaveContainerConfig, Unit>(onPromptSaveConfig)
             PluviaApp.events.off<AndroidEvent.ShowGameFeedback, Unit>(onShowGameFeedback)
+            PluviaApp.events.off<AndroidEvent.ShowAiHelpOffer, Unit>(onShowAiHelpOffer)
         }
     }
 
@@ -1763,9 +1795,18 @@ fun PluviaMain(
                     containerConfigForDialog = null
                     return@LaunchedEffect
                 }
-                containerConfigForDialog = withContext(Dispatchers.IO) {
-                    val container = ContainerUtils.getOrCreateContainer(context, appId)
-                    ContainerUtils.toContainerData(container)
+                containerConfigForDialog = try {
+                    withContext(Dispatchers.IO) {
+                        val container = ContainerUtils.getOrCreateContainer(context, appId)
+                        GameFileDetection.ensure(context, container)
+                        NeuralScalePayload.ensureForContainer(context, container)
+                        ContainerUtils.toContainerData(container)
+                    }
+                } catch (e: ContainerUtils.ContainerCreationException) {
+                    Timber.e(e, "Could not create the container for $appId")
+                    SnackbarManager.show(context.getString(R.string.container_create_failed_title))
+                    openContainerConfigForAppId = null
+                    return@LaunchedEffect
                 }
             }
             openContainerConfigForAppId?.let { appId ->
@@ -2167,6 +2208,12 @@ fun PluviaMain(
                 debugAccountPrompt = null
                 submitDebugReport()
             }
+
+            // A plan that starts during a game waits for the game to end.
+            MembershipSheet(
+                visible = planStartPending && state.currentScreen != PluviaScreen.XServer,
+                onDismiss = { planStartPending = false },
+            )
 
             SupportUpgradeDialog(
                 visible = membershipPlansVisible,
@@ -2831,10 +2878,27 @@ fun preLaunchApp(
                 // activate BEFORE cloud sync so the global `xuser` symlink points at THIS container; otherwise
                 // SteamAutoCloud walks the last-launched game's prefix and every download fails.
                 val html5ContainerManager = ContainerManager(context)
-                val html5Container = ContainerUtils.getOrCreateContainer(context, appId)
+                val html5Container = try {
+                    ContainerUtils.getOrCreateContainer(context, appId)
+                } catch (e: ContainerUtils.ContainerCreationException) {
+                    Timber.tag("preLaunchApp").e(e, "Could not create the container for $appId")
+                    setLoadingDialogVisible(false)
+                    setMessageDialogState(
+                        MessageDialogState(
+                            visible = true,
+                            type = DialogType.SYNC_FAIL,
+                            title = context.getString(R.string.container_create_failed_title),
+                            message = context.getString(R.string.container_create_failed_message, e.message ?: e.toString()),
+                            dismissBtnText = context.getString(R.string.ok),
+                        ),
+                    )
+                    return@launch
+                }
                 html5ContainerManager.activateContainer(html5Container)
                 val html5PrefixToPath: (String) -> String = { prefix ->
-                    PathType.from(prefix).toAbsPath(html5Container, html5GameId, SteamService.userSteamId!!.accountID)
+                    val accountId = SteamService.userSteamId?.accountID
+                        ?: throw SteamAccountIdUnavailableException(html5GameId)
+                    PathType.from(prefix).toAbsPath(html5Container, html5GameId, accountId)
                 }
                 app.gamenative.html5.host.runHtml5SteamCloudSync(
                     context = context,
@@ -3468,7 +3532,8 @@ fun preLaunchApp(
 
         // For Steam games, sync save files and check no pending remote operations are running
         val prefixToPath: (String) -> String = { prefix ->
-            PathType.from(prefix).toAbsPath(container, gameId, SteamService.userSteamId!!.accountID)
+            val accountId = SteamService.userSteamId?.accountID ?: throw SteamAccountIdUnavailableException(gameId)
+            PathType.from(prefix).toAbsPath(container, gameId, accountId)
         }
 
         // Workshop mod sync: check for updates and download if needed

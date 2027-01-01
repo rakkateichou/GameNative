@@ -60,7 +60,7 @@ class UbisoftLaunchSupportTest {
         assertEquals(UbisoftExitOutcome.Failed(3), map(3, status = "banned"))
     }
 
-    @Test fun detectsLoaderFilesOnlyInTheRootOrOneLevelDown() {
+    @Test fun detectsLoaderFilesInSupportedLocations() {
         val game = temporary.newFolder()
         assertFalse(UbisoftLaunchSupport.isUbisoftTitle(game))
         File(game, "bin").mkdirs()
@@ -68,6 +68,11 @@ class UbisoftLaunchSupportTest {
         assertFalse(UbisoftLaunchSupport.isUbisoftTitle(game))
         File(game, "bin/upc_r1_loader.dll").writeBytes(byteArrayOf(77, 90))
         assertTrue(UbisoftLaunchSupport.isUbisoftTitle(game))
+
+        val binaries = temporary.newFolder()
+        File(binaries, "Binaries/Win32").mkdirs()
+        File(binaries, "Binaries/Win32/uplay_r1_loader.dll").writeText("x")
+        assertTrue(UbisoftLaunchSupport.isUbisoftTitle(binaries))
 
         val deep = temporary.newFolder()
         File(deep, "a/b").mkdirs()
@@ -109,5 +114,19 @@ class UbisoftLaunchSupportTest {
         assertNull(UbisoftHelperDeployment.gameExecutable(game))
         file.writeText("..\\up.exe")
         assertNull(UbisoftHelperDeployment.gameExecutable(game))
+    }
+
+    @Test fun executableIsFoundInTheWorkingDirectory() {
+        val game = temporary.newFolder("chronicles")
+        File(game, "Binaries/Win32").mkdirs()
+        File(game, "Binaries/Win32/Game.exe").writeText("")
+        File(game, "Root.exe").writeText("")
+        val nested = UbisoftGameStart("game.exe", "binaries/win32", "-a").inInstall(game)
+        assertEquals("binaries/win32/game.exe", nested.executable)
+        assertEquals("binaries/win32", nested.workingDirectory)
+        assertEquals("-a", nested.arguments)
+        assertEquals("Root.exe", UbisoftGameStart("Root.exe", "Binaries/Win32", "").inInstall(game).executable)
+        assertEquals("Missing.exe", UbisoftGameStart("Missing.exe", "Binaries/Win32", "").inInstall(game).executable)
+        assertEquals("Game.exe", UbisoftGameStart("Game.exe", null, "").inInstall(game).executable)
     }
 }

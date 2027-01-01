@@ -23,14 +23,14 @@ The fork's commits on branch `gamenative-r`, on top of an upstream release (`git
 
 `.github/workflows/gamenative-r.yml` runs every 6 hours, on every push to `gamenative-r` and on demand (Actions >
 GameNative r > Run workflow). When upstream has a new release, or `gamenative-r` has changed since the last release,
-it rebases the fork's commits onto upstream's newest release inside the run (the branch itself is not rewritten),
+it merges upstream's newest release into the fork inside the run (the branch itself is not changed),
 builds the legacy release APK, checks it is signed with the fork's key, and publishes it as a release named after its
 version, e.g. `1.4.2-prerelease-r.3`. Obtainium on the device follows these releases.
 
 - Upstream prereleases are followed too. Set the repository variable `UPSTREAM_CHANNEL` to `stable` to follow only
   stable releases.
-- If the fork's commits no longer rebase cleanly, the run fails (GitHub emails about failed runs) and they need
-  rebasing by hand: rebase `gamenative-r` onto the new upstream tag, fix the conflicts and push.
+- If the release no longer merges cleanly, the run fails (GitHub emails about failed runs) and it needs merging by
+  hand: merge the new upstream tag into `gamenative-r`, fix the conflicts and push.
 - Pull requests to `gamenative-r` get a build check without a release.
 - Native code: `libvulkan_renderer.so` (Vulkan renderer, LSFG) ships prebuilt from `jniLibs`; Gradle doesn't build
   it. The fork never commits that binary. When the fork's commits change its sources (`cpp/CMakeLists.txt`,
