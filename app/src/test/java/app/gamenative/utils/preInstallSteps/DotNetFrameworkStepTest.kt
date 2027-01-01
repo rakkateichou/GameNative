@@ -63,7 +63,8 @@ class DotNetFrameworkStepTest {
         File(wine, "user.reg").writeText("WINE REGISTRY Version 2\n\n")
         container = mockk(relaxed = true)
         every { container.rootDir } returns wine.parentFile
-        every { container.drives } returns "A:${gameDir.absolutePath}"
+        // without the drive letter Windows would add: its colon would end the entry
+        every { container.drives } returns "A:${gameDir.absolutePath.substringAfter(':')}"
         every { container.getExtra(DotNetFrameworkStep.ENABLED_EXTRA) } returns "true"
     }
 
@@ -265,7 +266,7 @@ class DotNetFrameworkStepTest {
         }
     }
 
-    private fun relative(files: List<File>) = files.map { it.relativeTo(wine).path }.toSet()
+    private fun relative(files: List<File>) = files.map { it.relativeTo(wine).invariantSeparatorsPath }.toSet()
 
     @Test
     fun theTrimRemovesOnlyNativeImagesAndSetupCaches() {

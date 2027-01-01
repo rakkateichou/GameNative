@@ -15,6 +15,8 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -102,6 +104,18 @@ public class WineRegistryEditor implements Closeable {
         }
     }
 
+    // File.renameTo tells of a failure only by its result, and never replaces a file on Windows
+    private static boolean replace(File source, File target) {
+        try {
+            Files.move(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            return true;
+        }
+        catch (IOException e) {
+            Log.e("WineRegistryEditor", "Failed to replace " + target + ": " + e);
+            return false;
+        }
+    }
+
     public boolean isReady() {
         return ready;
     }
@@ -124,7 +138,7 @@ public class WineRegistryEditor implements Closeable {
     @Override
     public void close() {
         if (ready && modified && cloneFile.exists()) {
-            cloneFile.renameTo(file);
+            if (!replace(cloneFile, file)) cloneFile.delete();
         }
         else cloneFile.delete();
     }
@@ -182,9 +196,9 @@ public class WineRegistryEditor implements Closeable {
             Log.e("WineRegistryEditor", "Failed to create key: " + e);
         }
 
+        success = success && replace(tempFile, cloneFile);
         if (success) {
             modified = true;
-            tempFile.renameTo(cloneFile);
             return new Location(offset, totalLength, totalLength);
         }
         else {
@@ -331,9 +345,9 @@ public class WineRegistryEditor implements Closeable {
             Log.e("WineRegistryEditor", "Failed to set raw value: " + e);
         }
 
+        success = success && replace(tempFile, cloneFile);
         if (success) {
             modified = true;
-            tempFile.renameTo(cloneFile);
         }
         else tempFile.delete();
     }
@@ -448,9 +462,8 @@ public class WineRegistryEditor implements Closeable {
             }
         } catch (IOException e) {
         }
-        if (success) {
+        if (success && replace(tempFile, this.cloneFile)) {
             this.modified = true;
-            tempFile.renameTo(this.cloneFile);
         } else {
             tempFile.delete();
         }
@@ -478,7 +491,9 @@ public class WineRegistryEditor implements Closeable {
         if (removeTree) {
             Location location;
             while ((location = getKeyLocation(key, true)) != null) {
-                if (removeRegion(location)) removed = true;
+                // still there, so it would be found again forever
+                if (!removeRegion(location)) break;
+                removed = true;
             }
         }
         else {
@@ -513,9 +528,9 @@ public class WineRegistryEditor implements Closeable {
             Log.e("WineRegistryEditor", "Failed to remove region: " + e);
         }
 
+        success = success && replace(tempFile, cloneFile);
         if (success) {
             modified = true;
-            tempFile.renameTo(cloneFile);
         }
         else tempFile.delete();
         return success;
