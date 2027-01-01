@@ -16,8 +16,10 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Base64
 import androidx.core.content.ContextCompat
+import app.gamenative.sync.SteamTalks
 import app.gamenative.ui.component.ExternalAchievementPopup
 import app.gamenative.ui.util.AchievementNotification
 import app.gamenative.ui.data.Achievement
@@ -93,6 +95,7 @@ import app.gamenative.service.download.NativeTreeDelete
 import app.gamenative.service.download.SteamDownloadMode
 import `in`.dragonbra.javasteam.enums.EAccountType
 import `in`.dragonbra.javasteam.enums.EDepotFileFlag
+import `in`.dragonbra.javasteam.enums.EFriendRelationship
 import `in`.dragonbra.javasteam.enums.ELicenseFlags
 import `in`.dragonbra.javasteam.enums.EOSType
 import `in`.dragonbra.javasteam.enums.EPersonaState
@@ -1383,6 +1386,77 @@ class SteamService : Service(), IChallengeUrlChanged {
         suspend fun setPersonaState(state: EPersonaState) = withContext(Dispatchers.IO) {
             PrefManager.personaState = state
             instance?._steamFriends?.setPersonaState(state)
+        }
+
+        /** For a home screen the user shares their friends with (see SteamFriendsProvider). Nobody asks: nothing runs. */
+        private const val ACTION_FRIENDS = "app.gamenative.action.FRIENDS"
+        private const val FRIENDS_LINGER_MS = 90_000L
+
+        // Status, name, picture, last seen and the game. Without the first, everybody seems to be offline.
+        private const val FRIEND_FLAGS = 1 or 2 or 16 or 64 or 256
+
+        @Volatile
+        private var friendsAskedAt = 0L
+
+        @Volatile
+        private var friendsRequestedAt = 0L
+        private val friendsWanted get() = friendsAskedAt > 0 && SystemClock.elapsedRealtime() - friendsAskedAt < FRIENDS_LINGER_MS
+
+        /** Connects if need be, and stays connected as long as somebody asks again. False until Steam has answered. */
+        fun watchFriends(context: Context): Boolean {
+            friendsAskedAt = SystemClock.elapsedRealtime()
+            if (instance == null || !isRunning) {
+                // While the home screen asks, this process counts as one in use, which may start a service.
+                runCatching { context.startService(Intent(context, SteamService::class.java).setAction(ACTION_FRIENDS)) }
+                    .onFailure { Timber.w(it, "No service for the friends now") }
+                return false
+            }
+            val handler = instance?._steamFriends?.takeIf { isLoggedIn } ?: return false
+            val now = SystemClock.elapsedRealtime()
+            if (now - friendsRequestedAt > 60_000) {
+                friendsRequestedAt = now
+                handler.friendsList.takeIf { it.isNotEmpty() }?.let { handler.requestFriendInfo(it, FRIEND_FLAGS) } ?: run { friendsRequestedAt = 0 }
+                return false
+            }
+            return true
+        }
+
+        fun meForFriends(): SteamFriend {
+            val known = instance?.localPersona?.value
+            return SteamFriend(avatarHash = known?.avatarHash.orEmpty(), name = known?.name?.ifEmpty { null } ?: PrefManager.steamUserName,
+                state = if (isLoggedIn) PrefManager.personaState else EPersonaState.Offline, gameName = known?.gameName.orEmpty())
+        }
+
+        @OptIn(ExperimentalStdlibApi::class)
+        fun friendsNow(): Map<Long, SteamFriend> {
+            val handler = instance?._steamFriends?.takeIf { isLoggedIn } ?: return emptyMap()
+            return handler.friendsList.filter { it.isIndividualAccount && handler.getFriendRelationship(it) == EFriendRelationship.Friend }.associate { id ->
+                val game = handler.getFriendGameAppId(id)
+                val name = handler.getFriendPersonaName(id)
+                id.convertToUInt64() to SteamFriend(
+                    avatarHash = handler.getFriendAvatar(id)?.toHexString().orEmpty(), gameAppID = game,
+                    gameName = handler.getFriendGamePlayedName(id)?.ifBlank { null } ?: if (game > 0) gameNames[game] ?: run { learnGameName(game); "" } else "",
+                    name = name.orEmpty(), state = handler.getFriendPersonaState(id) ?: EPersonaState.Offline,
+                )
+            }.filterValues { it.name.isNotEmpty() && it.name != "[unknown]" }
+        }
+
+        /** Steam tells only the number of a game that friends play. The next one who asks gets the name. */
+        private val gameNames = ConcurrentHashMap<Int, String>()
+        private fun learnGameName(appId: Int) {
+            if (gameNames.putIfAbsent(appId, "In a game") != null) return
+            instance?.scope?.launch {
+                val name = getAppInfoOf(appId)?.name?.ifBlank { null } ?: runCatching {
+                    val request = okhttp3.Request.Builder().url("https://store.steampowered.com/api/appdetails?appids=$appId&filters=basic&l=english").build()
+                    Net.http.newCall(request).execute().use { JSONObject(it.body!!.string()).getJSONObject("$appId").getJSONObject("data").getString("name") }
+                }.getOrNull()
+                if (name != null) gameNames[appId] = name
+            }
+        }
+
+        /** Those of the [installed] games that have a newer build on Steam. */
+        suspend fun gamesToUpdate(installed: List<Pair<Int, String>>): List<Pair<Int, String>> = withContext(Dispatchers.IO) {
+            installed.filter { (id, _) -> runCatching { isUpdatePending(id) }.getOrDefault(false) }
         }
 
         suspend fun requestUserPersona() = withContext(Dispatchers.IO) {
@@ -4917,10 +4991,12 @@ class SteamService : Service(), IChallengeUrlChanged {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val onlyFriends = intent?.action == ACTION_FRIENDS
 
         // Start up the notification early to to avoid ForegroundServiceDidNotStartInTimeException
-        val notification = notificationHelper.createServiceNotification(NotificationHelper.NOTIFICATION_ID_STEAM, "Running...")
-        try {
+        // Looking who is online needs none: that ends by itself soon after nobody asks any more.
+        if (!onlyFriends) try {
+            val notification = notificationHelper.createServiceNotification(NotificationHelper.NOTIFICATION_ID_STEAM, "Running...")
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
                 startForeground(NotificationHelper.NOTIFICATION_ID_STEAM, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
             } else {
@@ -4933,6 +5009,10 @@ class SteamService : Service(), IChallengeUrlChanged {
         }
 
         when (intent?.action) {
+            ACTION_FRIENDS -> if (friendsWatch?.isActive != true) friendsWatch = scope.launch {
+                while (friendsWanted) delay(15_000)
+                stopIfUnused()
+            }
             NotificationHelper.ACTION_EXIT -> {
                 Timber.d("Exiting app via notification intent")
 
@@ -5051,6 +5131,7 @@ class SteamService : Service(), IChallengeUrlChanged {
             _steamFamilyGroups = steamClient!!.getHandler<SteamUnifiedMessages>()!!.createService<FamilyGroups>()
             _steamParental = steamClient!!.getHandler<SteamUnifiedMessages>()!!.createService<Parental>()
             _steamPlayer = steamClient!!.getHandler<SteamUnifiedMessages>()!!.createService<Player>()
+            callbackSubscriptions += SteamTalks.attach(steamClient!!.getHandler<SteamUnifiedMessages>()!!, callbackManager!!, this)
 
             // subscribe to the callbacks we are interested in
             with(callbackSubscriptions) {
@@ -5089,8 +5170,11 @@ class SteamService : Service(), IChallengeUrlChanged {
             connectToSteam()
         }
 
-        return START_STICKY
+        return if (onlyFriends) START_NOT_STICKY else START_STICKY
     }
+
+    /** Ends the service once nobody has asked for the friends for a while. */
+    private var friendsWatch: Job? = null
 
     override fun onTimeout(startId: Int, fgsType: Int) {
         super.onTimeout(startId, fgsType)
@@ -5174,7 +5258,7 @@ class SteamService : Service(), IChallengeUrlChanged {
             val info = runCatching { task.taskInfo }.getOrNull() ?: return@any false
             android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q || info.isRunning
         }
-        if (externalGame == null && !gameNativeOpen && !hasActiveOperations()) {
+        if (externalGame == null && !gameNativeOpen && !hasActiveOperations() && !friendsWanted) {
             Timber.i("External game over and GameNative isn't open — stopping service")
             stopSelf()
         }
@@ -5280,6 +5364,7 @@ class SteamService : Service(), IChallengeUrlChanged {
 
         callbackSubscriptions.forEach { it.close() }
         callbackSubscriptions.clear()
+        SteamTalks.clear()
         callbackManager = null
 
         _unifiedFriends?.close()

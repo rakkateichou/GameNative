@@ -279,6 +279,14 @@
         <activity android:name=".sync.SteamLibraryAccessActivity" android:exported="true" android:theme="@android:style/Theme.Material.Dialog.Alert" />
         <provider android:name=".sync.SteamLibraryProvider" android:authorities="${applicationId}.steam-library"
             android:exported="false" android:grantUriPermissions="true" />
+        <!-- Exported, as a home screen can't be granted it ahead: the provider itself answers only the app the user let in. -->
+        <activity android:name=".sync.SteamFriendsAccessActivity" android:exported="true" android:theme="@android:style/Theme.Material.Dialog.Alert">
+            <intent-filter>
+                <action android:name="app.gamenative.SHARE_FRIENDS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <provider android:name=".sync.SteamFriendsProvider" android:authorities="${applicationId}.steam-friends" android:exported="true" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
