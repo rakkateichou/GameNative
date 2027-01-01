@@ -97,7 +97,7 @@ object SteamTalks {
     internal fun json(friends: Map<Long, SteamFriend>, now: Long = System.currentTimeMillis()): String = JSONObject().put("talks", JSONArray(shown(friends).map { (id, talk) ->
         JSONObject(FriendSharing.json(id, friends.getValue(id)).toString()).put("time", talk.time).put("seen", talk.seen).put("unread", talk.unread)
             .put("writes", now - (writing[id] ?: 0) < WRITES_MS).put("last", talk.last?.let(::json))
-    })).put("friends", JSONArray(friends.filterKeys { it !in talks }.map { (id, friend) -> FriendSharing.json(id, friend) })).toString()
+    })).put("friends", JSONArray(friends.filterKeys { !talks.containsKey(it) }.map { (id, friend) -> FriendSharing.json(id, friend) })).toString()
     private fun shown(friends: Map<Long, SteamFriend>) = talks.entries.filter { it.key in friends && it.value.time > 0 }.sortedByDescending { it.value.time }.take(SHOWN).map { it.key to it.value }
     internal fun json(line: Line): JSONObject = JSONObject().put("time", line.time).put("ordinal", line.ordinal).put("mine", line.mine).put("text", line.text)
         .put("signs", JSONArray(line.signs.map { JSONObject().put("sign", it.sign).put("count", it.count).put("mine", it.mine) }))

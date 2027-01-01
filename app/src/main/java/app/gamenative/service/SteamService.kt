@@ -1427,6 +1427,7 @@ class SteamService : Service(), IChallengeUrlChanged {
                 state = if (isLoggedIn) PrefManager.personaState else EPersonaState.Offline, gameName = known?.gameName.orEmpty())
         }
 
+        @OptIn(ExperimentalStdlibApi::class)
         fun friendsNow(): Map<Long, SteamFriend> {
             val handler = instance?._steamFriends?.takeIf { isLoggedIn } ?: return emptyMap()
             return handler.friendsList.filter { it.isIndividualAccount && handler.getFriendRelationship(it) == EFriendRelationship.Friend }.associate { id ->
