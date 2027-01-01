@@ -160,7 +160,7 @@ class ExternalAchievementsTest {
         assertEquals(
             "oldest first; English name and the icon under the app, else the name as it stands",
             listOf(
-                AchievementNotification("Brand new", "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/$cult/new.jpg"),
+                AchievementNotification("Brand new", "https://shared.steamstatic.com/community_assets/images/apps/$cult/new.jpg"),
                 AchievementNotification("The last", null),
             ),
             announced,
@@ -191,7 +191,7 @@ class ExternalAchievementsTest {
     fun `a preview shows the popup and unlocks nothing`() = runTest {
         steamStores()
         assertEquals(listOf("Preview 0 0"), ExternalAchievements.preview(cult, "NEW") { announced += it })
-        assertEquals(listOf(AchievementNotification("Brand new", "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/$cult/new.jpg")), announced)
+        assertEquals(listOf(AchievementNotification("Brand new", "https://shared.steamstatic.com/community_assets/images/apps/$cult/new.jpg")), announced)
 
         assertEquals(listOf("Unknown 0 1"), ExternalAchievements.preview(cult, "platinum") { announced += it })
         assertEquals(1, announced.size)
