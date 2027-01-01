@@ -14,6 +14,7 @@ import app.gamenative.PrefManager
 import app.gamenative.R
 import app.gamenative.data.SteamFriend
 import app.gamenative.service.SteamService
+import app.gamenative.service.download.SteamDownloadMode
 import app.gamenative.ui.data.Achievement
 import app.gamenative.utils.SteamUtils
 import app.gamenative.utils.getAvatarURL
@@ -59,12 +60,15 @@ object FriendSharing {
 
     fun json(games: List<Pair<Int, String>>): String = JSONArray(games.map { (id, name) -> JSONObject().put("id", id).put("name", name) }).toString()
 
+    /** How far the games are that are being downloaded, and whether each goes on. */
+    fun downloads(all: List<Triple<Int, Float, Boolean>>): String = JSONArray(all.map { (id, share, goes) -> JSONObject().put("id", id).put("share", share.coerceIn(0f, 1f).toDouble()).put("goes", goes) }).toString()
+
     /** The user's achievements in a game. Steam keeps the words of a hidden one back until it is earned, so it only counts here. */
     fun json(achievements: Collection<Achievement>): String = JSONObject().put("won", achievements.count { it.isUnlocked }).put("of", achievements.size)
         .put("hidden", achievements.count { it.hidden && !it.isUnlocked })
         .put("all", JSONArray(achievements.filter { it.isUnlocked || !it.hidden }.map { a ->
             JSONObject().put("name", a.displayName).put("about", a.description).put("won", a.isUnlocked).put("time", a.unlockTimestamp * 1000L)
-                .put("icon", if (a.isUnlocked) a.icon else a.iconGray ?: a.icon).apply {
+                .put("icon", if (a.isUnlocked) a.icon else a.iconGray ?: a.icon).put("color", a.icon).apply {
                     if (a.hasProgress && !a.isUnlocked) put("at", (a.progressCurrent ?: 0f).toLong()).put("goal", a.progressMax!!.toLong())
                 }
         })).toString()
@@ -157,6 +161,17 @@ class SteamFriendsProvider : ContentProvider() {
             "games" -> Bundle().apply { putString("json", FriendSharing.json(RetroStore.installed(context))) }
             "newer" -> if (!SteamService.isLoggedIn) null else Bundle().apply {
                 putString("json", FriendSharing.json(runBlocking { SteamService.gamesToUpdate(RetroStore.installed(context)) }))
+            }
+            // Moves an installed game to the version Steam has now, as its menu's "Update" does. Only one that has an update.
+            "update" -> Bundle().apply {
+                val game = arg?.toIntOrNull()?.takeIf { id -> RetroStore.installed(context).any { it.first == id } } ?: return null
+                putBoolean("done", SteamService.isLoggedIn && runBlocking { runCatching {
+                    SteamService.getAppDownloadInfo(game)?.isActive() == true || SteamService.isUpdatePending(game) && SteamService.downloadApp(game, SteamDownloadMode.UPDATE) != null
+                }.getOrDefault(false) })
+            }
+            "updating" -> Bundle().apply {
+                val here = RetroStore.installed(context).map { it.first }.toSet()
+                putString("json", FriendSharing.downloads(SteamService.getActiveDownloads().filterKeys { it in here }.map { (id, info) -> Triple(id, info.getProgress(), info.isActive()) }))
             }
             else -> null
         }

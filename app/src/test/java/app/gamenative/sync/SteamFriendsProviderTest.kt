@@ -61,7 +61,7 @@ class SteamFriendsProviderTest {
 
     @Test fun `a stranger hears that it is closed and nothing else`() {
         val provider = Robolectric.buildContentProvider(SteamFriendsProvider::class.java).create().get()
-        for (method in listOf("friends", "state", "games", "newer", "achievements", "talks", "talk", "write", "writes", "seen", "anything")) {
+        for (method in listOf("friends", "state", "games", "newer", "update", "updating", "achievements", "talks", "talk", "write", "writes", "seen", "anything")) {
             val answer = provider.call(method, "online", null)!!
             assertTrue(method, answer.getBoolean("closed"))
             assertEquals(method, setOf("closed"), answer.keySet())
@@ -94,10 +94,18 @@ class SteamFriendsProviderTest {
         assertEquals("the ending stays a secret", listOf("First", "Far", "Secret"), all.map { it.getString("name") })
         assertEquals(1_700_000_000_000, all[0].getLong("time"))
         assertEquals(listOf("color/First", "gray/Far", "color/Secret"), all.map { it.getString("icon") })
+        assertEquals("the coloured one too: for some games there is no other", listOf("color/First", "color/Far", "color/Secret"), all.map { it.getString("color") })
         assertEquals(listOf(45L, 100L), listOf(all[1].getLong("at"), all[1].getLong("goal")))
         assertFalse(all[0].has("goal"))
     }
 
+    @Test fun `downloads are told by how far they are`() {
+        val told = org.json.JSONArray(FriendSharing.downloads(listOf(Triple(620, .25f, true), Triple(400, 1.4f, false))))
+        assertEquals(listOf(620, 400), List(told.length()) { told.getJSONObject(it).getInt("id") })
+        assertEquals(.25, told.getJSONObject(0).getDouble("share"), .001)
+        assertEquals("never more than all of it", 1.0, told.getJSONObject(1).getDouble("share"), .001)
+        assertEquals(listOf(true, false), List(told.length()) { told.getJSONObject(it).getBoolean("goes") })
+    }
     @Test fun `every state that can be chosen is understood`() {
         for (word in listOf("online", "away", "busy", "invisible", "offline")) assertEquals(word, FriendSharing.word(FriendSharing.state(word)!!))
         assertNull(FriendSharing.state("anything"))
