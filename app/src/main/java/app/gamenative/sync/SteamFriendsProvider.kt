@@ -14,6 +14,7 @@ import app.gamenative.PrefManager
 import app.gamenative.R
 import app.gamenative.data.SteamFriend
 import app.gamenative.service.SteamService
+import app.gamenative.ui.data.Achievement
 import app.gamenative.utils.SteamUtils
 import app.gamenative.utils.getAvatarURL
 import `in`.dragonbra.javasteam.enums.EPersonaState
@@ -25,7 +26,7 @@ import org.json.JSONObject
 import timber.log.Timber
 
 /**
- * Who is online on Steam and what they write, for a home screen that the user lets in. It asks with [ask], and the user says yes to that one
+ * Who is online on Steam and what they write, and the user's own achievements, for a home screen that the user lets in. It asks with [ask], and the user says yes to that one
  * app, which is remembered by its name and the certificate it is signed with, and for the signed-in account only.
  */
 object FriendSharing {
@@ -57,6 +58,16 @@ object FriendSharing {
         .put("state", word(friend.state)).put("game", friend.gameName)
 
     fun json(games: List<Pair<Int, String>>): String = JSONArray(games.map { (id, name) -> JSONObject().put("id", id).put("name", name) }).toString()
+
+    /** The user's achievements in a game. Steam keeps the words of a hidden one back until it is earned, so it only counts here. */
+    fun json(achievements: Collection<Achievement>): String = JSONObject().put("won", achievements.count { it.isUnlocked }).put("of", achievements.size)
+        .put("hidden", achievements.count { it.hidden && !it.isUnlocked })
+        .put("all", JSONArray(achievements.filter { it.isUnlocked || !it.hidden }.map { a ->
+            JSONObject().put("name", a.displayName).put("about", a.description).put("won", a.isUnlocked).put("time", a.unlockTimestamp * 1000L)
+                .put("icon", if (a.isUnlocked) a.icon else a.iconGray ?: a.icon).apply {
+                    if (a.hasProgress && !a.isUnlocked) put("at", (a.progressCurrent ?: 0f).toLong()).put("goal", a.progressMax!!.toLong())
+                }
+        })).toString()
 
     fun word(state: EPersonaState) = when (state) {
         EPersonaState.Offline -> "offline"
@@ -135,6 +146,13 @@ class SteamFriendsProvider : ContentProvider() {
                         else -> { SteamTalks.seen(friend, with.optLong("time")); null }
                     }
                 })
+            }
+            // The argument is the game's number on Steam.
+            "achievements" -> Bundle().apply {
+                val game = arg?.toIntOrNull() ?: return null
+                SteamService.watchFriends(context)
+                putBoolean("connecting", !SteamService.isLoggedIn)
+                if (SteamService.isLoggedIn) putString("json", runBlocking { SteamService.fetchAchievementsForDisplay(game) }?.let(FriendSharing::json))
             }
             "games" -> Bundle().apply { putString("json", FriendSharing.json(RetroStore.installed(context))) }
             "newer" -> if (!SteamService.isLoggedIn) null else Bundle().apply {
