@@ -20,7 +20,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /** Only the calling frontend that the user approves receives a persistable, read-only URI grant. */
 object RetroStore {
     val library: Uri = Uri.parse("content://app.gamenative.steam-library/games")
-    const val frontend = "io.github.rakkateichou.retrostore"
+    /** Who may ask: Retro Store by itself, and Marquee, which has it inside. */
+    val frontends = setOf("dev.marquee.app", "io.github.rakkateichou.retrostore")
     const val installAction = "app.gamenative.INSTALL_STEAM_GAME"
     val pendingInstall = MutableStateFlow<Int?>(null)
 
@@ -29,7 +30,7 @@ object RetroStore {
         PrefManager.steamUserAccountId != 0 && account(context).getInt("account", 0) == PrefManager.steamUserAccountId
 
     fun changed(context: Context) {
-        context.sendBroadcast(Intent("app.gamenative.STEAM_LIBRARY_CHANGED").setComponent(
+        for (frontend in frontends) context.sendBroadcast(Intent("app.gamenative.STEAM_LIBRARY_CHANGED").setComponent(
             ComponentName(frontend, "com.santiifm.milou.store.steam.SteamLibraryReceiver")))
     }
 
@@ -49,13 +50,14 @@ object RetroStore {
 class SteamLibraryAccessActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (callingPackage != RetroStore.frontend) { finish(); return }
-        val dialog = AlertDialog.Builder(this).setTitle(R.string.steam_library_sharing)
+        if (callingPackage !in RetroStore.frontends) { finish(); return }
+        val asking = packageManager.run { getApplicationLabel(getApplicationInfo(requireNotNull(callingPackage), 0)) }
+        val dialog = AlertDialog.Builder(this).setTitle(getString(R.string.steam_library_sharing, asking))
             .setOnCancelListener { finish() }
         if (!SteamUtils.hasStoredCredentials() || PrefManager.steamUserAccountId == 0) {
             dialog.setMessage(R.string.steam_library_sign_in).setPositiveButton(android.R.string.ok) { _, _ -> finish() }
         } else {
-            dialog.setMessage(R.string.steam_library_consent)
+            dialog.setMessage(getString(R.string.steam_library_consent, asking))
                 .setPositiveButton(R.string.steam_library_share) { _, _ ->
                     RetroStore.account(this).edit().putInt("account", PrefManager.steamUserAccountId).commit()
                     setResult(RESULT_OK, Intent().setData(RetroStore.library).addFlags(
@@ -74,7 +76,7 @@ class SteamLibraryAccessActivity : Activity() {
 }
 
 class SteamLibraryProvider : ContentProvider() {
-    // A query from Retro Store can start the process: providers are published before PluviaApp.onCreate
+    // A query from the store can start the process: providers are published before PluviaApp.onCreate
     // has run, so the first query would read preferences that nothing has initialised yet.
     override fun onCreate(): Boolean {
         PrefManager.init(requireNotNull(context))

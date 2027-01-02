@@ -7,6 +7,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
@@ -29,5 +31,20 @@ class SteamLibraryProviderTest {
             assertEquals(listOf("appId", "name", "installed", "releaseYear"), games.columnNames.toList())
             assertEquals(0, games.count)
         }
+    }
+
+    @Test
+    fun `a change is told to the store on its own and to the one inside Marquee`() {
+        val app = RuntimeEnvironment.getApplication()
+        RetroStore.changed(app)
+        val told = shadowOf(app).broadcastIntents.filter { it.action == "app.gamenative.STEAM_LIBRARY_CHANGED" }.map { it.component!!.packageName }
+        assertEquals(setOf("dev.marquee.app", "io.github.rakkateichou.retrostore"), told.toSet())
+    }
+
+    @Test
+    fun `an app nobody knows isn't asked about, Marquee is`() {
+        fun ask(from: String) = Robolectric.buildActivity(SteamLibraryAccessActivity::class.java).apply { shadowOf(get()).setCallingPackage(from) }
+        assertEquals(true, ask("com.example.other").create().get().isFinishing)
+        assertEquals(true, "dev.marquee.app" in RetroStore.frontends)
     }
 }
